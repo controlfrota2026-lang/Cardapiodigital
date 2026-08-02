@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartoon Lanches — QR Codes das Mesas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --red:       #D0021B;
+  --red-dark:  #A30115;
+  --bg:        #F7F4EF;
+  --white:     #FFFFFF;
+  --text:      #1A1A1A;
+  --sub:       #5A5A5A;
+  --line:      #E8E4DD;
+  --radius:    14px;
+  --shadow:    0 2px 12px rgba(0,0,0,.07);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100dvh;
+  padding-bottom: 50px;
+}
+
+header {
+  background: var(--red);
+  padding: 22px 20px;
+  text-align: center;
+}
+.titulo {
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(22px, 6vw, 30px);
+  font-weight: 700;
+  color: #fff;
+}
+.subtitulo {
+  font-size: 12px;
+  color: rgba(255,255,255,.85);
+  margin-top: 2px;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.painel {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.config {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+.campo { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+.campo label { font-size: 12px; font-weight: 600; color: var(--sub); }
+.campo input {
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.campo input:focus { outline: none; border-color: var(--red); }
+
+.btn-gerar {
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-gerar:hover { background: var(--red-dark); }
+
+.url-base {
+  font-size: 11px;
+  color: var(--sub);
+  margin-top: -8px;
+  margin-bottom: 18px;
+}
+.url-base code {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+.acoes-topo {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+.btn-imprimir-tudo {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
+}
+.btn-imprimir-tudo:hover { border-color: var(--red); color: var(--red); }
+
+.grid-mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.card-mesa {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  text-align: center;
+}
+
+.card-mesa-titulo {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.qr-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.card-mesa-link {
+  font-size: 10.5px;
+  color: var(--sub);
+  word-break: break-all;
+  margin-bottom: 10px;
+}
+
+.card-mesa-acoes {
+  display: flex;
+  gap: 6px;
+}
+.card-mesa-acoes button {
+  flex: 1;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  border-radius: 7px;
+  padding: 6px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text);
+}
+.card-mesa-acoes button:hover { border-color: var(--red); color: var(--red); }
+
+/* Folha de impressão (oculta na tela, visível só ao imprimir) */
+.folha-impressao { display: none; }
+
+@media print {
+  header, .config, .url-base, .acoes-topo, .grid-mesas { display: none !important; }
+  .folha-impressao { display: block !important; }
+
+  .ficha-mesa {
+    width: 100%;
+    height: 100vh;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: 'Fredoka', sans-serif;
+  }
+  .ficha-logo { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .ficha-sub { font-size: 13px; color: #555; margin-bottom: 22px; font-family: 'Inter', sans-serif; }
+  .ficha-numero {
+    font-size: 30px;
+    font-weight: 700;
+    color: #D0021B;
+    margin-bottom: 18px;
+  }
+  .ficha-qr { margin-bottom: 18px; }
+  .ficha-instrucao {
+    font-size: 13px;
+    color: #444;
+    font-family: 'Inter', sans-serif;
+    max-width: 280px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titulo">🔗 QR Codes das Mesas</div>
+  <div class="subtitulo">Cartoon Lanches</div>
+</header>
+
+<div class="painel">
+
+  <div class="config">
+    <div class="campo">
+      <label for="mesaInicial">Mesa inicial</label>
+      <input type="number" id="mesaInicial" value="1" min="1">
+    </div>
+    <div class="campo">
+      <label for="mesaFinal">Mesa final</label>
+      <input type="number" id="mesaFinal" value="10" min="1">
+    </div>
+    <div class="campo" style="flex: 2; min-width: 220px;">
+      <label for="urlCardapio">URL do cardápio (publicado)</label>
+      <input type="text" id="urlCardapio" placeholder="https://seusite.com/cardapio.html">
+    </div>
+    <button class="btn-gerar" onclick="gerarTodos()">Gerar QR Codes</button>
+  </div>
+
+  <div class="url-base" id="urlBaseInfo"></div>
+
+  <div class="acoes-topo">
+    <button class="btn-imprimir-tudo" onclick="window.print()">🖨️ Imprimir todas as fichas (1 por folha)</button>
+  </div>
+
+  <div class="grid-mesas" id="gridMesas"></div>
+</div>
+
+<div class="folha-impressao" id="folhaImpressao"></div>
+
+<script>
+let urlBase = '';
+
+function urlPadrao() {
+  // Tenta inferir a URL do cardápio a partir desta mesma pasta, trocando o nome do arquivo
+  const atual = window.location.href.replace(/qrcodes\.html(\?.*)?$/, 'cartoon-lanches-premium_V2_0.html');
+  return atual;
+}
+
+function gerarTodos() {
+  if (typeof QRCode === 'undefined') {
+    document.getElementById('gridMesas').innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#A30115;background:#fff;border-radius:14px;">⚠️ Não foi possível carregar a biblioteca de QR Code (sem conexão com a internet). Conecte-se à internet e recarregue esta página.</div>';
+    return;
+  }
+
+  const inicio = parseInt(document.getElementById('mesaInicial').value) || 1;
+  const fim = parseInt(document.getElementById('mesaFinal').value) || inicio;
+  const campoUrl = document.getElementById('urlCardapio').value.trim();
+  urlBase = campoUrl || urlPadrao();
+
+  if (inicio > fim) { alert('A mesa inicial deve ser menor ou igual à mesa final.'); return; }
+  if (fim - inicio > 100) { alert('Gere no máximo 100 mesas por vez.'); return; }
+
+  document.getElementById('urlBaseInfo').innerHTML =
+    campoUrl ? `Usando a URL informada: <code>${urlBase}</code>` :
+    `Nenhuma URL informada — usando como base: <code>${urlBase}</code>. Cole abaixo o link real do seu cardápio publicado para garantir que os QR Codes funcionem no celular dos clientes.`;
+
+  const grid = document.getElementById('gridMesas');
+  const folha = document.getElementById('folhaImpressao');
+  grid.innerHTML = '';
+  folha.innerHTML = '';
+
+  for (let n = inicio; n <= fim; n++) {
+    const link = montarLink(urlBase, n);
+
+    // Card na tela
+    const card = document.createElement('div');
+    card.className = 'card-mesa';
+    card.innerHTML = `
+      <div class="card-mesa-titulo">Mesa ${n}</div>
+      <div class="qr-wrap" id="qr-tela-${n}"></div>
+      <div class="card-mesa-link">${link}</div>
+      <div class="card-mesa-acoes">
+        <button onclick="copiarLink('${link}')">📋 Copiar link</button>
+        <button onclick="abrirLink('${link}')">↗ Abrir</button>
+      </div>
+    `;
+    grid.appendChild(card);
+    new QRCode(document.getElementById(`qr-tela-${n}`), { text: link, width: 140, height: 140, colorDark: '#1A1A1A', colorLight: '#ffffff' });
+
+    // Ficha para impressão (uma por página)
+    const ficha = document.createElement('div');
+    ficha.className = 'ficha-mesa';
+    ficha.innerHTML = `
+      <div class="ficha-logo">Cartoon Lanches</div>
+      <div class="ficha-sub">Faça seu pedido pelo celular</div>
+      <div class="ficha-numero">MESA ${n}</div>
+      <div class="ficha-qr" id="qr-print-${n}"></div>
+      <div class="ficha-instrucao">Aponte a câmera do celular para o QR Code acima, monte seu pedido e envie direto pelo WhatsApp.</div>
+    `;
+    folha.appendChild(ficha);
+    new QRCode(document.getElementById(`qr-print-${n}`), { text: link, width: 200, height: 200, colorDark: '#1A1A1A', colorLight: '#ffffff' });
+  }
+}
+
+function montarLink(base, numeroMesa) {
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}mesa=${numeroMesa}`;
+}
+
+function copiarLink(link) {
+  navigator.clipboard.writeText(link).then(() => {
+    alert('Link copiado:\n' + link);
+  }).catch(() => {
+    prompt('Copie o link abaixo:', link);
+  });
+}
+
+function abrirLink(link) {
+  window.open(link, '_blank');
+}
+
+// Gera automaticamente as mesas 1 a 10 ao abrir a página
+window.addEventListener('load', gerarTodos);
+</script>
+</body>
+</html>

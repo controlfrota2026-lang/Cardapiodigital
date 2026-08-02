@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartoon Lanches — Painel da Cozinha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --red:       #D0021B;
+  --red-dark:  #A30115;
+  --red-light: #FFF0F2;
+  --bg:        #F7F4EF;
+  --white:     #FFFFFF;
+  --text:      #1A1A1A;
+  --sub:       #5A5A5A;
+  --line:      #E8E4DD;
+  --green:     #1A7A3C;
+  --green-bg:  #EBF7EF;
+  --blue:      #1565C0;
+  --blue-bg:   #E8F1FC;
+  --orange:    #C77700;
+  --orange-bg: #FFF3E0;
+  --radius:    12px;
+  --shadow:    0 2px 12px rgba(0,0,0,.07);
+  --shadow-md: 0 4px 24px rgba(0,0,0,.10);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100dvh;
+  padding-bottom: 40px;
+}
+
+header {
+  background: var(--red);
+  padding: 20px 20px 18px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 2px 16px rgba(208,2,27,.25);
+}
+.titulo {
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(22px, 6vw, 30px);
+  font-weight: 700;
+  color: #fff;
+}
+.subtitulo {
+  font-size: 12px;
+  color: rgba(255,255,255,.85);
+  margin-top: 2px;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.toolbar {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 14px 16px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filtros {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filtro-btn {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  color: var(--sub);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+.filtro-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+.btn-acao {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  color: var(--sub);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-acao:hover { border-color: var(--red); color: var(--red); }
+
+.board {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .board { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .board { grid-template-columns: 1fr; padding: 12px; }
+}
+
+.coluna {
+  background: rgba(255,255,255,.5);
+  border-radius: var(--radius);
+  padding: 10px;
+  min-height: 120px;
+}
+
+.coluna-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 10px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+}
+.coluna-count {
+  background: var(--white);
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.col-recebido .coluna-header { color: var(--orange); }
+.col-preparo .coluna-header { color: var(--blue); }
+.col-pronto .coluna-header { color: var(--green); }
+.col-entregue .coluna-header { color: var(--sub); }
+
+.card {
+  background: var(--white);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--line);
+}
+.card.recebido { border-left-color: var(--orange); }
+.card.preparo { border-left-color: var(--blue); }
+.card.pronto { border-left-color: var(--green); }
+.card.entregue { border-left-color: var(--sub); opacity: .65; }
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.card-tag {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+}
+.card-hora {
+  font-size: 11px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+
+.card-itens {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.card-itens .qtd { font-weight: 700; color: var(--red); margin-right: 4px; }
+
+.card-obs {
+  font-size: 11.5px;
+  color: var(--sub);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+
+.card-total {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--red);
+  margin-bottom: 10px;
+}
+
+.card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.card-btn {
+  flex: 1;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.card-btn:hover { opacity: .85; }
+.card-btn.avancar { background: var(--green); color: #fff; }
+.card-btn.voltar { background: var(--bg); color: var(--sub); border: 1px solid var(--line); }
+.card-btn.remover { background: var(--red-light); color: var(--red); flex: 0 0 36px; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--sub);
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
+.empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+.badge-tipo {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 8px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.badge-mesa { background: var(--blue-bg); color: var(--blue); }
+.badge-delivery { background: var(--orange-bg); color: var(--orange); }
+.badge-retirada { background: var(--green-bg); color: var(--green); }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titulo">👨‍🍳 Painel da Cozinha</div>
+  <div class="subtitulo">Cartoon Lanches</div>
+</header>
+
+<div class="toolbar">
+  <div class="filtros">
+    <button class="filtro-btn active" data-filtro="todos" onclick="setFiltro('todos', this)">Todos</button>
+    <button class="filtro-btn" data-filtro="mesa" onclick="setFiltro('mesa', this)">🪑 Mesa</button>
+    <button class="filtro-btn" data-filtro="delivery" onclick="setFiltro('delivery', this)">🛵 Delivery</button>
+    <button class="filtro-btn" data-filtro="retirada" onclick="setFiltro('retirada', this)">📦 Retirada</button>
+  </div>
+  <button class="btn-acao" onclick="limparEntregues()">🗑️ Limpar entregues</button>
+</div>
+
+<div class="board" id="board"></div>
+
+<script>
+const CHAVE = 'cartoonlanches_pedidos';
+const STATUS_ORDEM = ['recebido', 'preparo', 'pronto', 'entregue'];
+const STATUS_LABEL = { recebido: '🟠 Recebido', preparo: '🔵 Em preparo', pronto: '🟢 Pronto', entregue: '⚪ Entregue' };
+let filtroAtual = 'todos';
+
+function carregarPedidos() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE) || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+
+function salvarPedidos(lista) {
+  localStorage.setItem(CHAVE, JSON.stringify(lista));
+}
+
+function formatarHora(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function badgeTipo(pedido) {
+  if (pedido.tipoEntrega === 'mesa') return `<span class="badge-tipo badge-mesa">🪑 Mesa ${pedido.mesa || ''}</span>`;
+  if (pedido.tipoEntrega === 'retirada') return `<span class="badge-tipo badge-retirada">📦 Retirada</span>`;
+  return `<span class="badge-tipo badge-delivery">🛵 Delivery</span>`;
+}
+
+function passaFiltro(pedido) {
+  if (filtroAtual === 'todos') return true;
+  return pedido.tipoEntrega === filtroAtual;
+}
+
+function renderBoard() {
+  const pedidos = carregarPedidos();
+  const board = document.getElementById('board');
+
+  if (!pedidos.length) {
+    board.innerHTML = `<div class="empty-state"><div class="empty-icon">🍔</div>Nenhum pedido ainda.<br>Os pedidos enviados pelo cardápio aparecem aqui automaticamente.</div>`;
+    return;
+  }
+
+  const colunas = { recebido: [], preparo: [], pronto: [], entregue: [] };
+  pedidos.filter(passaFiltro).forEach(p => {
+    if (colunas[p.status]) colunas[p.status].push(p);
+  });
+
+  const nomesColuna = { recebido: '🟠 Recebido', preparo: '🔵 Em preparo', pronto: '🟢 Pronto', entregue: '⚪ Entregue' };
+  const classeColuna = { recebido: 'col-recebido', preparo: 'col-preparo', pronto: 'col-pronto', entregue: 'col-entregue' };
+
+  board.innerHTML = STATUS_ORDEM.map(status => `
+    <div class="coluna ${classeColuna[status]}">
+      <div class="coluna-header">
+        <span>${nomesColuna[status]}</span>
+        <span class="coluna-count">${colunas[status].length}</span>
+      </div>
+      ${colunas[status].map(p => renderCard(p)).join('') || ''}
+    </div>
+  `).join('');
+}
+
+function renderCard(pedido) {
+  const itensHtml = pedido.itens.map(i => `<div><span class="qtd">${i.qty}x</span>${i.nome}</div>`).join('');
+  const idx = STATUS_ORDEM.indexOf(pedido.status);
+  const podeAvancar = idx < STATUS_ORDEM.length - 1;
+  const podeVoltar = idx > 0;
+
+  return `
+    <div class="card ${pedido.status}">
+      <div class="card-top">
+        <span class="card-tag">#${String(pedido.id).slice(-4)} ${badgeTipo(pedido)}</span>
+        <span class="card-hora">${formatarHora(pedido.criadoEm)}</span>
+      </div>
+      <div class="card-itens">${itensHtml}</div>
+      ${pedido.observacoes ? `<div class="card-obs">📝 ${escapeHtml(pedido.observacoes)}</div>` : ''}
+      <div class="card-total">R$ ${pedido.total.toFixed(2).replace('.', ',')}</div>
+      <div class="card-actions">
+        ${podeVoltar ? `<button class="card-btn voltar" onclick="mudarStatus(${pedido.id}, -1)">◀ Voltar</button>` : ''}
+        ${podeAvancar ? `<button class="card-btn avancar" onclick="mudarStatus(${pedido.id}, 1)">Avançar ▶</button>` : ''}
+        <button class="card-btn remover" onclick="removerPedido(${pedido.id})" title="Remover">✕</button>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function mudarStatus(id, delta) {
+  const lista = carregarPedidos();
+  const pedido = lista.find(p => p.id === id);
+  if (!pedido) return;
+  const idx = STATUS_ORDEM.indexOf(pedido.status);
+  const novoIdx = Math.min(STATUS_ORDEM.length - 1, Math.max(0, idx + delta));
+  pedido.status = STATUS_ORDEM[novoIdx];
+  salvarPedidos(lista);
+  renderBoard();
+}
+
+function removerPedido(id) {
+  if (!confirm('Remover este pedido do painel?')) return;
+  let lista = carregarPedidos();
+  lista = lista.filter(p => p.id !== id);
+  salvarPedidos(lista);
+  renderBoard();
+}
+
+function limparEntregues() {
+  let lista = carregarPedidos();
+  const restantes = lista.filter(p => p.status !== 'entregue');
+  if (restantes.length === lista.length) { alert('Não há pedidos entregues para limpar.'); return; }
+  if (!confirm('Remover todos os pedidos marcados como entregues?')) return;
+  salvarPedidos(restantes);
+  renderBoard();
+}
+
+function setFiltro(filtro, btn) {
+  filtroAtual = filtro;
+  document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBoard();
+}
+
+// Atualiza automaticamente quando outro aba/dispositivo no mesmo navegador grava no localStorage
+window.addEventListener('storage', (e) => {
+  if (e.key === CHAVE) renderBoard();
+});
+
+// Atualização periódica (cobre o caso de gravação na mesma aba)
+setInterval(renderBoard, 4000);
+
+renderBoard();
+</script>
+</body>
+</html>
