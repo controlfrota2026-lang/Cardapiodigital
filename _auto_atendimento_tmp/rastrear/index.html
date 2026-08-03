@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rastrear Pedido - Auto Atendimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/rastrear.css">
+</head>
+<body>
+
+<div class="track-header">
+  <div class="track-logo">🍔 Rastrear Pedido</div>
+  <div class="track-sub">Auto Atendimento</div>
+</div>
+
+<div class="track-container">
+  <div class="track-search">
+    <h2>📋 Acompanhe seu pedido</h2>
+    <p>Digite o número do pedido que você recebeu no WhatsApp</p>
+    <div class="track-input-group">
+      <input type="text" id="trackInput" inputmode="numeric" placeholder="Nº do pedido…">
+      <button class="btn-track" onclick="submitBusca()">🔍 Rastrear</button>
+    </div>
+  </div>
+  <div class="track-error" id="trackError"></div>
+  <div class="track-loading" id="trackLoading">
+    <div class="track-loading-spinner"></div>
+    <div>Consultando pedido...</div>
+  </div>
+  <div class="track-card" id="trackCard">
+    <div class="track-card-header">
+      <span class="track-order-id">
+        <a href="#" id="trackOrderId" style="text-decoration:none;color:inherit;">#0</a>
+      </span>
+      <span class="track-status-badge" id="trackStatusBadge">—</span>
+    </div>
+    <div class="track-mesa" id="trackMesa"></div>
+    <div class="timeline" id="timeline"></div>
+    <div class="track-details">
+      <h3>🛒 Itens do Pedido</h3>
+      <div id="trackItems"></div>
+      <div class="track-total">
+        <span>Total</span>
+        <span class="track-total-value" id="trackTotal">R$ 0,00</span>
+      </div>
+      <div style="margin-top:10px;font-size:13px;color:var(--sub);" id="trackPagamento"></div>
+    </div>
+    <div class="track-auto" id="trackAuto">🔄 Atualizando automaticamente a cada 10s</div>
+  </div>
+  <div style="text-align:center;margin-top:16px;">
+    <a href="../" style="color:var(--red);font-weight:600;font-size:13px;">← Voltar ao cardápio</a>
+  </div>
+</div>
+
+<script type="module" src="js/rastrear.js"></script>
+</body>
+</html>
+

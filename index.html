@@ -663,6 +663,51 @@ body {
 .admin-footer a:hover { color: var(--sub); text-decoration: underline; }
 .admin-sep { margin: 0 8px; }
 
+.base-url-card {
+  max-width: 720px;
+  margin: 10px auto 0;
+  padding: 0 16px;
+}
+.base-url-chip {
+  background: rgba(255,255,255,.72);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+}
+.base-url-label {
+  color: var(--sub);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  font-size: 11px;
+}
+.base-url-value {
+  color: var(--text);
+  word-break: break-all;
+}
+.base-url-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.base-url-actions button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.base-url-actions button:hover { border-color: var(--red); color: var(--red); }
+
 </style>
 </head>
 <body>
@@ -704,10 +749,23 @@ body {
 </main>
 
 <footer class="admin-footer">
-  <a href="cozinha.html" target="_blank">👨‍🍳 Painel da Cozinha</a>
+  <a href="cozinha%20index.html.html" target="_blank">👨‍🍳 Painel da Cozinha</a>
   <span class="admin-sep">•</span>
-  <a href="qrcodes.html" target="_blank">🔗 QR Codes das Mesas</a>
+  <a href="qrcodes%20index.html.html" target="_blank">🔗 QR Codes das Mesas</a>
 </footer>
+
+<div class="base-url-card">
+  <div class="base-url-chip">
+    <div>
+      <div class="base-url-label">Cardápio ativo</div>
+      <div class="base-url-value" id="baseUrlValue">Nenhuma URL ativa ainda.</div>
+    </div>
+    <div class="base-url-actions">
+      <button type="button" onclick="copiarBaseUrl()">Copiar URL</button>
+      <button type="button" onclick="abrirBaseUrl()">Abrir link</button>
+    </div>
+  </div>
+</div>
 
 <!-- BOTTOM BAR -->
 <div class="bottom-bar">
@@ -863,6 +921,98 @@ let carrinho = {};
 let localizacaoURL = null;
 let tipoEntrega = 'delivery';
 let mesaAtual = null;
+const PEDIDOS_API = '/.netlify/functions/pedidos';
+const PEDIDOS_LOCAL_KEY = 'cartoonlanches_pedidos';
+const URL_BASE_KEY = 'cartoonlanches_site_url_base';
+
+function podeUsarApiPedidos() {
+  return window.location.protocol !== 'file:';
+}
+
+function carregarPedidosLocais() {
+  try {
+    return JSON.parse(localStorage.getItem(PEDIDOS_LOCAL_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function salvarPedidosLocais(lista) {
+  try {
+    localStorage.setItem(PEDIDOS_LOCAL_KEY, JSON.stringify(lista));
+  } catch (e) {
+    console.warn('Não foi possível salvar no localStorage:', e);
+  }
+}
+
+function carregarUrlBaseSalva() {
+  try {
+    return localStorage.getItem(URL_BASE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function urlCardapioPadrao() {
+  const salva = carregarUrlBaseSalva();
+  if (salva) return salva;
+
+  if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null') {
+    return window.location.href;
+  }
+
+  return window.location.href;
+}
+
+function atualizarBaseUrlCard() {
+  const el = document.getElementById('baseUrlValue');
+  if (!el) return;
+  const url = carregarUrlBaseSalva() || urlCardapioPadrao();
+  el.textContent = url || 'Nenhuma URL ativa ainda.';
+}
+
+async function copiarBaseUrl() {
+  const url = carregarUrlBaseSalva() || urlCardapioPadrao();
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('URL copiada');
+  } catch {
+    prompt('Copie a URL abaixo:', url);
+  }
+}
+
+function abrirBaseUrl() {
+  const url = carregarUrlBaseSalva() || urlCardapioPadrao();
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function salvarPedidoCozinhaCentral(dados) {
+  const pedido = {
+    id: Date.now(),
+    criadoEm: new Date().toISOString(),
+    status: 'recebido',
+    ...dados
+  };
+
+  if (!podeUsarApiPedidos()) {
+    const lista = carregarPedidosLocais();
+    lista.unshift(pedido);
+    salvarPedidosLocais(lista);
+    return pedido;
+  }
+
+  const resp = await fetch(PEDIDOS_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dados),
+  });
+
+  if (!resp.ok) {
+    throw new Error('Falha ao registrar o pedido no armazenamento central.');
+  }
+
+  return pedido;
+}
 
 function detectarMesa() {
   const params = new URLSearchParams(window.location.search);
@@ -1060,7 +1210,9 @@ function enviarWhatsApp() {
   }
   if (dados.observacoes) msg += `\n\n📝 *Observações:*\n${dados.observacoes}`;
 
-  salvarPedidoCozinha(dados);
+  void salvarPedidoCozinhaCentral(dados).catch((e) => {
+    console.warn('Não foi possível salvar o pedido para o painel da cozinha:', e);
+  });
   window.open('https://wa.me/5562986180709?text=' + encodeURIComponent(msg), '_blank');
 }
 
@@ -1182,6 +1334,13 @@ document.getElementById('pagamento').addEventListener('change', function() {
 
 renderMenu();
 detectarMesa();
+atualizarBaseUrlCard();
+
+window.addEventListener('storage', (event) => {
+  if (event.key === URL_BASE_KEY) {
+    atualizarBaseUrlCard();
+  }
+});
 </script>
 </body>
 </html>

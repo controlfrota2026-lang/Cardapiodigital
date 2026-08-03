@@ -71,6 +71,50 @@ header {
   justify-content: space-between;
 }
 
+.base-link-box {
+  max-width: 1100px;
+  margin: 10px auto 0;
+  padding: 0 16px;
+}
+.base-link-card {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow);
+}
+.base-link-label {
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 600;
+}
+.base-link-url {
+  font-size: 12px;
+  color: var(--text);
+  word-break: break-all;
+}
+.base-link-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.base-link-actions button {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.base-link-actions button:hover { border-color: var(--red); color: var(--red); }
+
 .filtros {
   display: flex;
   gap: 6px;
@@ -265,6 +309,19 @@ header {
   <button class="btn-acao" onclick="limparEntregues()">🗑️ Limpar entregues</button>
 </div>
 
+<div class="base-link-box">
+  <div class="base-link-card">
+    <div>
+      <div class="base-link-label">Cardápio ativo</div>
+      <div class="base-link-url" id="baseLinkUrl">Nenhuma URL ativa ainda.</div>
+    </div>
+    <div class="base-link-actions">
+      <button type="button" onclick="abrirCardapio()">Abrir cardápio ativo</button>
+      <button type="button" onclick="copiarCardapioBase()">Copiar URL</button>
+    </div>
+  </div>
+</div>
+
 <div class="board" id="board"></div>
 
 <script>
@@ -272,8 +329,54 @@ const CHAVE = 'cartoonlanches_pedidos';
 const STATUS_ORDEM = ['recebido', 'preparo', 'pronto', 'entregue'];
 const STATUS_LABEL = { recebido: '🟠 Recebido', preparo: '🔵 Em preparo', pronto: '🟢 Pronto', entregue: '⚪ Entregue' };
 let filtroAtual = 'todos';
+const PEDIDOS_API = '/.netlify/functions/pedidos';
+const URL_BASE_KEY = 'cartoonlanches_site_url_base';
 
-function carregarPedidos() {
+function carregarUrlBaseSalva() {
+  try {
+    return localStorage.getItem(URL_BASE_KEY) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function urlCardapioPadrao() {
+  const salva = carregarUrlBaseSalva();
+  if (salva) return salva;
+
+  if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null') {
+    return new URL('./index.html', window.location.href).href;
+  }
+
+  return new URL('./index.html', window.location.href).href;
+}
+
+function atualizarLinkCardapio() {
+  const el = document.getElementById('baseLinkUrl');
+  if (!el) return;
+  const url = carregarUrlBaseSalva();
+  el.textContent = url || 'Nenhuma URL ativa ainda.';
+}
+
+function abrirCardapio() {
+  window.open(urlCardapioPadrao(), '_blank', 'noopener,noreferrer');
+}
+
+async function copiarCardapioBase() {
+  const url = urlCardapioPadrao();
+  try {
+    await navigator.clipboard.writeText(url);
+    alert('URL copiada.');
+  } catch (e) {
+    window.prompt('Copie a URL abaixo:', url);
+  }
+}
+
+function podeUsarApiPedidos() {
+  return window.location.protocol !== 'file:';
+}
+
+function carregarPedidosLocais() {
   try {
     return JSON.parse(localStorage.getItem(CHAVE) || '[]');
   } catch (e) {
@@ -281,8 +384,41 @@ function carregarPedidos() {
   }
 }
 
-function salvarPedidos(lista) {
+function salvarPedidosLocais(lista) {
   localStorage.setItem(CHAVE, JSON.stringify(lista));
+}
+
+async function carregarPedidos() {
+  if (!podeUsarApiPedidos()) {
+    return carregarPedidosLocais();
+  }
+
+  const resp = await fetch(PEDIDOS_API, { headers: { Accept: 'application/json' } });
+  if (!resp.ok) {
+    throw new Error('Falha ao carregar os pedidos do armazenamento central.');
+  }
+
+  const data = await resp.json();
+  return Array.isArray(data.pedidos) ? data.pedidos : [];
+}
+
+async function salvarPedidos(lista) {
+  if (!podeUsarApiPedidos()) {
+    salvarPedidosLocais(lista);
+    return lista;
+  }
+
+  const resp = await fetch(PEDIDOS_API, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pedidos: lista }),
+  });
+
+  if (!resp.ok) {
+    throw new Error('Falha ao salvar os pedidos no armazenamento central.');
+  }
+
+  return lista;
 }
 
 function formatarHora(iso) {
@@ -301,32 +437,36 @@ function passaFiltro(pedido) {
   return pedido.tipoEntrega === filtroAtual;
 }
 
-function renderBoard() {
-  const pedidos = carregarPedidos();
+async function renderBoard() {
   const board = document.getElementById('board');
+  try {
+    const pedidos = await carregarPedidos();
 
-  if (!pedidos.length) {
-    board.innerHTML = `<div class="empty-state"><div class="empty-icon">🍔</div>Nenhum pedido ainda.<br>Os pedidos enviados pelo cardápio aparecem aqui automaticamente.</div>`;
-    return;
-  }
+    if (!pedidos.length) {
+      board.innerHTML = `<div class="empty-state"><div class="empty-icon">🍔</div>Nenhum pedido ainda.<br>Os pedidos enviados pelo cardápio aparecem aqui automaticamente.</div>`;
+      return;
+    }
 
-  const colunas = { recebido: [], preparo: [], pronto: [], entregue: [] };
-  pedidos.filter(passaFiltro).forEach(p => {
-    if (colunas[p.status]) colunas[p.status].push(p);
-  });
+    const colunas = { recebido: [], preparo: [], pronto: [], entregue: [] };
+    pedidos.filter(passaFiltro).forEach(p => {
+      if (colunas[p.status]) colunas[p.status].push(p);
+    });
 
-  const nomesColuna = { recebido: '🟠 Recebido', preparo: '🔵 Em preparo', pronto: '🟢 Pronto', entregue: '⚪ Entregue' };
-  const classeColuna = { recebido: 'col-recebido', preparo: 'col-preparo', pronto: 'col-pronto', entregue: 'col-entregue' };
+    const nomesColuna = { recebido: '🟠 Recebido', preparo: '🔵 Em preparo', pronto: '🟢 Pronto', entregue: '⚪ Entregue' };
+    const classeColuna = { recebido: 'col-recebido', preparo: 'col-preparo', pronto: 'col-pronto', entregue: 'col-entregue' };
 
-  board.innerHTML = STATUS_ORDEM.map(status => `
-    <div class="coluna ${classeColuna[status]}">
-      <div class="coluna-header">
-        <span>${nomesColuna[status]}</span>
-        <span class="coluna-count">${colunas[status].length}</span>
+    board.innerHTML = STATUS_ORDEM.map(status => `
+      <div class="coluna ${classeColuna[status]}">
+        <div class="coluna-header">
+          <span>${nomesColuna[status]}</span>
+          <span class="coluna-count">${colunas[status].length}</span>
+        </div>
+        ${colunas[status].map(p => renderCard(p)).join('') || ''}
       </div>
-      ${colunas[status].map(p => renderCard(p)).join('') || ''}
-    </div>
-  `).join('');
+    `).join('');
+  } catch (e) {
+    board.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div>Não foi possível carregar o painel central.<br>${escapeHtml(e.message || 'Verifique a função do Netlify.')}</div>`;
+  }
 }
 
 function renderCard(pedido) {
@@ -359,32 +499,32 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-function mudarStatus(id, delta) {
-  const lista = carregarPedidos();
+async function mudarStatus(id, delta) {
+  const lista = await carregarPedidos();
   const pedido = lista.find(p => p.id === id);
   if (!pedido) return;
   const idx = STATUS_ORDEM.indexOf(pedido.status);
   const novoIdx = Math.min(STATUS_ORDEM.length - 1, Math.max(0, idx + delta));
   pedido.status = STATUS_ORDEM[novoIdx];
-  salvarPedidos(lista);
-  renderBoard();
+  await salvarPedidos(lista);
+  await renderBoard();
 }
 
-function removerPedido(id) {
+async function removerPedido(id) {
   if (!confirm('Remover este pedido do painel?')) return;
-  let lista = carregarPedidos();
+  let lista = await carregarPedidos();
   lista = lista.filter(p => p.id !== id);
-  salvarPedidos(lista);
-  renderBoard();
+  await salvarPedidos(lista);
+  await renderBoard();
 }
 
-function limparEntregues() {
-  let lista = carregarPedidos();
+async function limparEntregues() {
+  let lista = await carregarPedidos();
   const restantes = lista.filter(p => p.status !== 'entregue');
   if (restantes.length === lista.length) { alert('Não há pedidos entregues para limpar.'); return; }
   if (!confirm('Remover todos os pedidos marcados como entregues?')) return;
-  salvarPedidos(restantes);
-  renderBoard();
+  await salvarPedidos(restantes);
+  await renderBoard();
 }
 
 function setFiltro(filtro, btn) {
@@ -402,7 +542,10 @@ window.addEventListener('storage', (e) => {
 // Atualização periódica (cobre o caso de gravação na mesma aba)
 setInterval(renderBoard, 4000);
 
-renderBoard();
+document.addEventListener('DOMContentLoaded', () => {
+  atualizarLinkCardapio();
+  renderBoard();
+});
 </script>
 </body>
 </html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Auto Atendimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.settings-shell { display: grid; gap: 20px; }
+.settings-hero {
+  background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+}
+.settings-hero h2 { font-family: 'Fredoka', sans-serif; font-size: 28px; margin-bottom: 6px; }
+.settings-hero p { opacity: .9; font-size: 14px; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.settings-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+}
+.settings-card h3 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+.settings-form { display: grid; gap: 14px; }
+.settings-form .field { margin-top: 0; }
+.settings-form label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.settings-form input,
+.settings-form textarea,
+.settings-form select {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px;
+  outline: none;
+}
+.settings-form textarea { min-height: 94px; resize: vertical; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.preview-box {
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: linear-gradient(180deg, #fff, #faf8f4);
+}
+.preview-title { font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.preview-muted { color: var(--sub); font-size: 14px; line-height: 1.5; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.stat {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.stat-label { color: var(--sub); font-size: 12px; text-transform: uppercase; font-weight: 700; letter-spacing: .4px; }
+.stat-value { font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; margin-top: 6px; }
+.notice {
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #ebf7ef;
+  color: #185f2f;
+  font-size: 13px;
+  font-weight: 600;
+  display: none;
+}
+.notice.show { display: block; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-secondary {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .settings-grid, .stats-grid, .form-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="admin-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-icon">🍔</span>
+      <div>
+        <div class="sidebar-brand-text">Auto Atendimento</div>
+        <div class="sidebar-brand-sub">Painel Local</div>
+      </div>
+    </div>
+        <nav class="sidebar-nav">
+      <div class="sidebar-label">Painel</div>
+      <a class="nav-item active" href="./index.html">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-text">Configurações</span>
+      </a>
+      <a class="nav-item" href="./catalogo.html">
+        <span class="nav-icon">🍔</span>
+        <span class="nav-text">Catálogo</span>
+      </a>
+      <a class="nav-item" href="./pedidos.html">
+        <span class="nav-icon">📦</span>
+        <span class="nav-text">Pedidos</span>
+      </a>
+      <a class="nav-item" href="./qrcodes.html">
+        <span class="nav-icon">🔗</span>
+        <span class="nav-text">QR Codes</span>
+      </a>
+      <a class="nav-item" href="../">
+        <span class="nav-icon">🛒</span>
+        <span class="nav-text">Cardápio</span>
+      </a>
+      <a class="nav-item" href="../rastrear/">
+        <span class="nav-icon">🔎</span>
+        <span class="nav-text">Rastreio</span>
+      </a>
+      <a class="nav-item" href="../cozinha/">
+        <span class="nav-icon">👨‍🍳</span>
+        <span class="nav-text">Cozinha</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Admin local</div>
+        <div class="sidebar-user-role">Configuração offline</div>
+      </div>
+      <a href="#" class="btn-logout-sidebar" title="Sair" onclick="return false;">🚪</a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="btn-toggle-sidebar" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+      <h1 class="topbar-title">Configurações gerais</h1>
+      <div class="topbar-user">
+        <span>Auto Atendimento</span>
+        <span class="topbar-user-role">Local</span>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="settings-shell">
+        <section class="settings-hero">
+          <h2>Configuração do sistema</h2>
+          <p>Todo o conteúdo operacional do Auto Atendimento é salvo no navegador, sem PHP e sem banco de dados.</p>
+        </section>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-label">Categorias</div>
+            <div class="stat-value" id="statCategories">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Produtos</div>
+            <div class="stat-value" id="statProducts">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Pedidos</div>
+            <div class="stat-value" id="statOrders">0</div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <section class="settings-card">
+            <h3>Dados gerais</h3>
+            <form class="settings-form" id="settingsForm">
+              <div class="field">
+                <label>Nome do estabelecimento</label>
+                <input type="text" name="site_nome" id="site_nome" required>
+              </div>
+              <div class="field">
+                <label>Logotipo</label>
+                <input type="file" id="logo_file" accept="image/*">
+              </div>
+              <div class="field">
+                <label>URL do logotipo</label>
+                <input type="text" name="logo_url" id="logo_url" placeholder="Ou use uma URL/data URL">
+              </div>
+              <div class="field">
+                <label>URL base do cardápio</label>
+                <input type="url" name="site_url_base" id="site_url_base" placeholder="https://seusite.netlify.app/index.html">
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Número do WhatsApp</label>
+                  <input type="text" name="site_whatsapp" id="site_whatsapp" required>
+                </div>
+                <div class="field">
+                  <label>Telefone exibido</label>
+                  <input type="text" name="site_tel" id="site_tel" required readonly placeholder="Mesmo número do WhatsApp">
+                </div>
+              </div>
+              <div class="field">
+                <label>Mensagem padrão do WhatsApp</label>
+                <textarea name="whatsapp_msg" id="whatsapp_msg"></textarea>
+              </div>
+              <div class="field">
+                <label>Endereço</label>
+                <textarea name="endereco" id="endereco"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Horário de funcionamento</label>
+                  <input type="text" name="horario_funcionamento" id="horario_funcionamento">
+                </div>
+                <div class="field">
+                  <label>Taxa de entrega</label>
+                  <input type="number" step="0.01" min="0" name="taxa_entrega" id="taxa_entrega">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Cor principal</label>
+                  <input type="color" name="cor_principal" id="cor_principal">
+                </div>
+                <div class="field">
+                  <label>Cor secundária</label>
+                  <input type="color" name="cor_secundaria" id="cor_secundaria">
+                </div>
+              </div>
+              <div class="field">
+                <label>Texto do rodapé</label>
+                <input type="text" name="texto_rodape" id="texto_rodape">
+              </div>
+              <div class="actions">
+                <button type="submit" class="btn-primary">Salvar configurações</button>
+                <button type="button" class="btn-secondary" id="btnReset">Restaurar padrão</button>
+              </div>
+              <div class="notice" id="noticeSaved">Configurações salvas no navegador.</div>
+            </form>
+          </section>
+
+          <section class="settings-card">
+            <h3>Pré-visualização</h3>
+            <div class="preview-box">
+              <div class="preview-title" id="previewName">Auto Atendimento</div>
+              <div class="preview-muted" id="previewSubtitle">Menu Digital</div>
+              <div class="preview-muted" id="previewPhone"></div>
+              <div class="preview-muted" id="previewAddress"></div>
+              <div class="preview-muted" id="previewHours"></div>
+              <div class="preview-muted" id="previewBase"></div>
+              <div class="preview-muted" id="previewFooter"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/admin-standalone.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Auto Atendimento - Menu Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-logo">Auto Atendimento</div>
+  <div class="hero-badge">Menu Digital</div>
+  <div class="hero-phone">Delivery <a href="tel:5562992644522">(62) 9 9264-4522</a></div>
+</header>
+
+<div id="mesaInfo" style="display:none;background:var(--white);padding:8px 16px;text-align:center;border-bottom:1px solid var(--line);font-weight:700;font-size:15px;color:var(--red);">
+  🪑 Pedido da Mesa <span id="mesaNumero"></span>
+</div>
+
+<nav class="cat-nav" id="catNav"></nav>
+
+<main id="menuContainer">
+  <div style="text-align:center;padding:60px 20px;color:var(--sub);">
+    <div style="font-size:36px;margin-bottom:12px;">🍔</div>
+    <div>Carregando cardápio...</div>
+  </div>
+</main>
+
+<div class="bottom-bar">
+  <div class="bar-total">
+    <span class="bar-label">Total</span>
+    <span class="bar-value" id="barTotal">R$ 0,00</span>
+    <span class="bar-count" id="barCount">0 itens</span>
+  </div>
+  <button class="btn-checkout" id="btnCheckout" disabled onclick="abrirModal()">
+    Ver pedido →
+  </button>
+</div>
+
+<div class="overlay" id="overlay" onclick="fecharModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Resumo do pedido</span>
+      <button class="btn-close" onclick="fecharModalBtn()">✕</button>
+    </div>
+    <div class="order-list" id="orderList"></div>
+    <div class="order-total-row">
+      <span class="order-total-label">Total</span>
+      <span class="order-total-val" id="orderTotal">R$ 0,00</span>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="field">
+      <label>👤 Seu Nome</label>
+      <input type="text" id="nomeCliente" placeholder="Digite seu nome para o pedido">
+    </div>
+    <div class="field">
+      <label>💳 Forma de Pagamento</label>
+      <select id="pagamento">
+        <option value="Pix">Pix</option>
+        <option value="Dinheiro">Dinheiro</option>
+        <option value="Cartão de Débito">Cartão de Débito</option>
+        <option value="Cartão de Crédito">Cartão de Crédito</option>
+      </select>
+    </div>
+    <div class="field" id="trocoField" style="display:none">
+      <label>💵 Troco para (opcional)</label>
+      <input type="number" id="troco" placeholder="Ex: 50,00">
+    </div>
+    <div class="modal-divider"></div>
+    <div class="section-label">📦 Tipo de Entrega</div>
+    <div class="delivery-toggle">
+      <button class="toggle-btn active" id="btnDelivery" onclick="setDelivery('delivery')">🚵 Delivery</button>
+      <button class="toggle-btn" id="btnRetirada" onclick="setDelivery('retirada')">🏠 Retirar no local</button>
+    </div>
+    <div id="addressFields">
+      <div class="field-row" style="margin-top:14px">
+        <div class="field" style="flex:2;margin-top:0">
+          <label>Rua / Avenida</label>
+          <input type="text" id="rua" placeholder="Ex: Av. Goiás, 150">
+        </div>
+        <div class="field" style="flex:1;margin-top:0">
+          <label>Nº</label>
+          <input type="text" id="numero" placeholder="123">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Bairro</label>
+          <input type="text" id="bairro" placeholder="Setor Central">
+        </div>
+        <div class="field">
+          <label>Complemento</label>
+          <input type="text" id="complemento" placeholder="Apto, casa...">
+        </div>
+      </div>
+      <div class="field">
+        <label>Ponto de Referência</label>
+        <input type="text" id="referencia" placeholder="Ex: próximo ao posto Shell">
+      </div>
+      <button class="btn-location" id="btnLocation" onclick="pegarLocalizacao()">
+        <span class="loc-icon">📍</span>
+        <span>Enviar minha localização atual</span>
+      </button>
+      <div class="loc-status" id="locStatus">✅ Localização capturada com sucesso!</div>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="field">
+      <label>📝 Observações</label>
+      <textarea id="observacoes" placeholder="Algum ingrediente para retirar? Ponto do hambúrguer? Deixe o recado aqui..."></textarea>
+    </div>
+    <button class="btn-send" style="margin-top:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);" onclick="imprimirComanda()">
+      <span>🖨️</span> Imprimir comanda
+    </button>
+    <button class="btn-send" onclick="enviarWhatsApp()">
+      <span>📲</span> Enviar pelo WhatsApp
+    </button>
+  </div>
+</div>
+
+<input type="hidden" id="whatsappTel" value="">
+<div class="toast" id="toast"></div>
+<script src="assets/js/shared-utils.js"></script>
+<script src="assets/js/order-global.js"></script>
+<script src="assets/js/modules/thermal-printer.js"></script>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

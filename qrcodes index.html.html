@@ -217,6 +217,15 @@ header {
 
 <div class="painel">
 
+  <div class="url-base" style="margin-top: 0;">
+    <strong>Cardápio ativo:</strong>
+    <code id="urlBaseTopo">Nenhuma URL ativa ainda.</code>
+    <span style="display:inline-flex; gap:6px; flex-wrap:wrap; margin-left:8px; vertical-align:middle;">
+      <button class="btn-gerar" style="padding:6px 10px; font-size:12px;" onclick="copiarUrlBase()">Copiar</button>
+      <button class="btn-gerar" style="padding:6px 10px; font-size:12px;" onclick="abrirUrlBase()">Abrir</button>
+    </span>
+  </div>
+
   <div class="config">
     <div class="campo">
       <label for="mesaInicial">Mesa inicial</label>
@@ -226,10 +235,10 @@ header {
       <label for="mesaFinal">Mesa final</label>
       <input type="number" id="mesaFinal" value="10" min="1">
     </div>
-    <div class="campo" style="flex: 2; min-width: 220px;">
-      <label for="urlCardapio">URL do cardápio (publicado)</label>
-      <input type="text" id="urlCardapio" placeholder="https://seusite.com/cardapio.html">
-    </div>
+            <div class="campo" style="flex: 2; min-width: 220px;">
+              <label for="urlCardapio">URL do cardápio ativo</label>
+      <input type="text" id="urlCardapio" placeholder="https://seusite.netlify.app/index.html">
+            </div>
     <button class="btn-gerar" onclick="gerarTodos()">Gerar QR Codes</button>
   </div>
 
@@ -246,11 +255,54 @@ header {
 
 <script>
 let urlBase = '';
+const URL_BASE_KEY = 'cartoonlanches_site_url_base';
+
+function carregarUrlBaseSalva() {
+  try {
+    return localStorage.getItem(URL_BASE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function salvarUrlBase(url) {
+  try {
+    localStorage.setItem(URL_BASE_KEY, url);
+  } catch {
+    // sem persistência
+  }
+}
+
+function atualizarUrlBaseTopo() {
+  const el = document.getElementById('urlBaseTopo');
+  if (!el) return;
+  el.textContent = carregarUrlBaseSalva() || 'Nenhuma URL ativa ainda.';
+}
+
+function abrirUrlBase() {
+  const url = carregarUrlBaseSalva() || urlPadrao();
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function copiarUrlBase() {
+  const url = carregarUrlBaseSalva() || urlPadrao();
+  try {
+    await navigator.clipboard.writeText(url);
+    alert('URL copiada.');
+  } catch {
+    prompt('Copie a URL abaixo:', url);
+  }
+}
 
 function urlPadrao() {
-  // Tenta inferir a URL do cardápio a partir desta mesma pasta, trocando o nome do arquivo
-  const atual = window.location.href.replace(/qrcodes\.html(\?.*)?$/, 'cartoon-lanches-premium_V2_0.html');
-  return atual;
+  const salva = carregarUrlBaseSalva();
+  if (salva) return salva;
+
+  if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null') {
+    return new URL('./index.html', window.location.href).href;
+  }
+
+  return new URL('./index.html', window.location.href).href;
 }
 
 function gerarTodos() {
@@ -264,13 +316,14 @@ function gerarTodos() {
   const fim = parseInt(document.getElementById('mesaFinal').value) || inicio;
   const campoUrl = document.getElementById('urlCardapio').value.trim();
   urlBase = campoUrl || urlPadrao();
+  salvarUrlBase(urlBase);
 
   if (inicio > fim) { alert('A mesa inicial deve ser menor ou igual à mesa final.'); return; }
   if (fim - inicio > 100) { alert('Gere no máximo 100 mesas por vez.'); return; }
 
   document.getElementById('urlBaseInfo').innerHTML =
     campoUrl ? `Usando a URL informada: <code>${urlBase}</code>` :
-    `Nenhuma URL informada — usando como base: <code>${urlBase}</code>. Cole abaixo o link real do seu cardápio publicado para garantir que os QR Codes funcionem no celular dos clientes.`;
+    `Nenhuma URL informada — usando como base: <code>${urlBase}</code>. Cole abaixo o link real do seu cardápio ativo para garantir que os QR Codes funcionem no celular dos clientes.`;
 
   const grid = document.getElementById('gridMesas');
   const folha = document.getElementById('folhaImpressao');
@@ -328,7 +381,18 @@ function abrirLink(link) {
 }
 
 // Gera automaticamente as mesas 1 a 10 ao abrir a página
-window.addEventListener('load', gerarTodos);
+window.addEventListener('load', () => {
+  const campoUrl = document.getElementById('urlCardapio');
+  if (campoUrl) campoUrl.value = urlPadrao();
+  atualizarUrlBaseTopo();
+  gerarTodos();
+});
+
+window.addEventListener('storage', (event) => {
+  if (event.key === URL_BASE_KEY) {
+    atualizarUrlBaseTopo();
+  }
+});
 </script>
 </body>
 </html>

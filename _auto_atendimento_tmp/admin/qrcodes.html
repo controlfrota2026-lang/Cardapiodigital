@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Codes - Auto Atendimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.qr-shell { display: grid; gap: 20px; }
+.qr-hero {
+  background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+}
+.qr-hero h2 { font-family: 'Fredoka', sans-serif; font-size: 28px; margin-bottom: 6px; }
+.qr-hero p { opacity: .9; font-size: 14px; }
+.qr-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+}
+.qr-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.qr-form .field { margin-top: 0; }
+.qr-form label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.qr-form input {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px;
+  outline: none;
+}
+.qr-form input:focus { border-color: var(--red); }
+.qr-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.qr-info {
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff8e8;
+  color: #7a4d00;
+  font-size: 13px;
+  font-weight: 600;
+}
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.qr-item {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 10px;
+  text-align: center;
+}
+.qr-item h3 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 18px;
+}
+.qr-link {
+  font-size: 11px;
+  color: var(--sub);
+  word-break: break-all;
+  line-height: 1.4;
+}
+.qr-svg {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px;
+  border: 1px solid var(--line);
+}
+.qr-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.qr-buttons button {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qr-buttons button:hover { border-color: var(--red); color: var(--red); }
+.qr-print-sheet { display: none; }
+@media print {
+  .sidebar, .topbar, .qr-shell > *:not(.qr-print-sheet) { display: none !important; }
+  .qr-print-sheet { display: block !important; }
+  .print-card {
+    width: 100%;
+    min-height: 100vh;
+    page-break-after: always;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: 'Fredoka', sans-serif;
+  }
+  .print-card-inner { display: grid; gap: 12px; justify-items: center; }
+  .print-title { font-size: 28px; font-weight: 700; }
+  .print-sub { font-size: 13px; color: #555; font-family: 'Inter', sans-serif; }
+  .print-mesa { font-size: 40px; font-weight: 700; color: var(--red); }
+}
+@media (max-width: 900px) {
+  .qr-form { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="admin-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-icon">🍔</span>
+      <div>
+        <div class="sidebar-brand-text">Auto Atendimento</div>
+        <div class="sidebar-brand-sub">Painel Local</div>
+      </div>
+    </div>
+        <nav class="sidebar-nav">
+      <div class="sidebar-label">Painel</div>
+      <a class="nav-item" href="./index.html">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-text">Configurações</span>
+      </a>
+      <a class="nav-item" href="./catalogo.html">
+        <span class="nav-icon">🍔</span>
+        <span class="nav-text">Catálogo</span>
+      </a>
+      <a class="nav-item" href="./pedidos.html">
+        <span class="nav-icon">📦</span>
+        <span class="nav-text">Pedidos</span>
+      </a>
+      <a class="nav-item active" href="./qrcodes.html">
+        <span class="nav-icon">🔗</span>
+        <span class="nav-text">QR Codes</span>
+      </a>
+      <a class="nav-item" href="../">
+        <span class="nav-icon">🛒</span>
+        <span class="nav-text">Cardápio</span>
+      </a>
+      <a class="nav-item" href="../rastrear/">
+        <span class="nav-icon">🔎</span>
+        <span class="nav-text">Rastreio</span>
+      </a>
+      <a class="nav-item" href="../cozinha/">
+        <span class="nav-icon">👨‍🍳</span>
+        <span class="nav-text">Cozinha</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Admin local</div>
+        <div class="sidebar-user-role">QR offline</div>
+      </div>
+      <a href="#" class="btn-logout-sidebar" title="Sair" onclick="return false;">🚪</a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="btn-toggle-sidebar" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+      <h1 class="topbar-title">Gerar QR Codes</h1>
+      <div class="topbar-user">
+        <span>Auto Atendimento</span>
+        <span class="topbar-user-role">Local</span>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="qr-shell">
+        <section class="qr-hero">
+          <h2>QR Codes das mesas</h2>
+          <p>Crie cartões para impressão e links prontos para o cardápio estático do sistema.</p>
+        </section>
+
+        <section class="qr-card">
+          <div class="qr-form">
+            <div class="field">
+              <label for="mesaInicial">Mesa inicial</label>
+              <input type="number" id="mesaInicial" min="1" value="1">
+            </div>
+            <div class="field">
+              <label for="mesaFinal">Mesa final</label>
+              <input type="number" id="mesaFinal" min="1" value="10">
+            </div>
+            <div class="field">
+              <label for="urlCardapio">URL do cardápio</label>
+              <input type="text" id="urlCardapio" placeholder="https://seusite.netlify.app/index.html">
+            </div>
+            <div class="field">
+              <button class="btn-primary" id="btnGerar">Gerar QR Codes</button>
+            </div>
+          </div>
+          <div class="qr-actions">
+            <button class="btn-outline" id="btnImprimir">Imprimir fichas</button>
+            <button class="btn-outline" id="btnCopiarBase">Copiar URL base</button>
+          </div>
+          <div class="qr-info" id="qrInfo">Use uma URL publicada para que os QR Codes abram o cardápio no celular do cliente.</div>
+        </section>
+
+        <section class="qr-grid" id="qrGrid"></section>
+
+        <section class="qr-print-sheet" id="qrPrintSheet"></section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module" src="js/qrcodes-local.js"></script>
+</body>
+</html>

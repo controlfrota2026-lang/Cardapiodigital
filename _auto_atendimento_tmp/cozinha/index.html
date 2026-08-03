@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cozinha - Auto Atendimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/cozinha.css">
+</head>
+<body>
+
+<div class="kitchen-topbar">
+  <div class="kitchen-logo">🍔 Cozinha</div>
+  <div class="kitchen-title">👤 Cozinha</div>
+  <div class="kitchen-clock" id="kitchenClock"></div>
+  <a href="logout.php" class="kitchen-logout">🚪 Sair</a>
+</div>
+
+<div class="kitchen-main">
+  <div class="kitchen-columns">
+    <div class="kitchen-col">
+      <div class="kitchen-col-header novo">🆕 Novos <span class="count">0</span></div>
+      <div class="kitchen-col-body" id="col-novo"></div>
+    </div>
+    <div class="kitchen-col">
+      <div class="kitchen-col-header preparo">👨‍🍳 Em Preparo <span class="count">0</span></div>
+      <div class="kitchen-col-body" id="col-preparo"></div>
+    </div>
+    <div class="kitchen-col">
+      <div class="kitchen-col-header pronto">✅ Prontos <span class="count">0</span></div>
+      <div class="kitchen-col-body" id="col-pronto"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/cozinha.js"></script>
+</body>
+</html>
+

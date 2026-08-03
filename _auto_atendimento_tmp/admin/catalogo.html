@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo - Auto Atendimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.catalog-shell { display: grid; gap: 20px; }
+.catalog-hero {
+  background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+}
+.catalog-hero h2 { font-family: 'Fredoka', sans-serif; font-size: 28px; margin-bottom: 6px; }
+.catalog-hero p { opacity: .9; font-size: 14px; }
+.catalog-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+.tab-btn {
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.tab-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
+.catalog-grid { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; }
+.catalog-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+}
+.catalog-card h3 { font-family: 'Fredoka', sans-serif; font-size: 20px; margin-bottom: 16px; }
+.catalog-form { display: grid; gap: 14px; }
+.catalog-form label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.catalog-form input,
+.catalog-form textarea,
+.catalog-form select {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px;
+  outline: none;
+}
+.catalog-form textarea { min-height: 88px; resize: vertical; }
+.catalog-form .field { margin-top: 0; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.toggle-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.toggle-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin: 0;
+}
+.preview-image {
+  width: 100%;
+  min-height: 160px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: #faf8f4;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.preview-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.preview-image span { color: var(--sub); font-weight: 600; }
+.section-box { display: grid; gap: 14px; }
+.mini-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mini-toolbar input,
+.mini-toolbar select {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-family: var(--font);
+}
+.table-simple {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table-simple th,
+.table-simple td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+  font-size: 14px;
+}
+.table-simple th {
+  font-size: 12px;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge.ok { background: #ebf7ef; color: #185f2f; }
+.badge.warn { background: #fff0f2; color: var(--red); }
+.badge.neutral { background: #f2efe8; color: var(--sub); }
+.actions-inline {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.actions-inline button,
+.actions-inline a {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text);
+  text-decoration: none;
+}
+.actions-inline button:hover,
+.actions-inline a:hover {
+  border-color: var(--red);
+  color: var(--red);
+  text-decoration: none;
+}
+.thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.muted { color: var(--sub); font-size: 13px; }
+.notice { border-radius: 12px; padding: 12px 14px; background: #ebf7ef; color: #185f2f; font-size: 13px; font-weight: 600; display: none; }
+.notice.show { display: block; }
+.warning { border-radius: 12px; padding: 12px 14px; background: #fff0f2; color: var(--red); font-size: 13px; font-weight: 600; display: none; }
+.warning.show { display: block; }
+.subgrid { display: grid; gap: 16px; }
+.hidden { display: none !important; }
+@media (max-width: 1100px) { .catalog-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .form-row, .form-row-3 { grid-template-columns: 1fr; } .mini-toolbar { flex-direction: column; align-items: stretch; } }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="admin-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-icon">🍔</span>
+      <div>
+        <div class="sidebar-brand-text">Auto Atendimento</div>
+        <div class="sidebar-brand-sub">Painel Local</div>
+      </div>
+    </div>
+        <nav class="sidebar-nav">
+      <div class="sidebar-label">Painel</div>
+      <a class="nav-item" href="./index.html"><span class="nav-icon">⚙️</span><span class="nav-text">Configurações</span></a>
+      <a class="nav-item active" href="./catalogo.html"><span class="nav-icon">🍔</span><span class="nav-text">Catálogo</span></a>
+      <a class="nav-item" href="./pedidos.html"><span class="nav-icon">📦</span><span class="nav-text">Pedidos</span></a>
+      <a class="nav-item" href="./qrcodes.html"><span class="nav-icon">🔗</span><span class="nav-text">QR Codes</span></a>
+      <a class="nav-item" href="../"><span class="nav-icon">🛒</span><span class="nav-text">Cardápio</span></a>
+      <a class="nav-item" href="../rastrear/"><span class="nav-icon">🔎</span><span class="nav-text">Rastreio</span></a>
+      <a class="nav-item" href="../cozinha/"><span class="nav-icon">👨‍🍳</span><span class="nav-text">Cozinha</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Admin local</div>
+        <div class="sidebar-user-role">Catálogo offline</div>
+      </div>
+      <a href="#" class="btn-logout-sidebar" title="Sair" onclick="return false;">🚪</a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="btn-toggle-sidebar" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+      <h1 class="topbar-title">Catálogo</h1>
+      <div class="topbar-user">
+        <span>Auto Atendimento</span>
+        <span class="topbar-user-role">Local</span>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="catalog-shell">
+        <section class="catalog-hero">
+          <h2>Gerenciar categorias e produtos</h2>
+          <p>Cadastre, edite, destaque, oculte e remova itens direto no navegador. Tudo salvo em LocalStorage.</p>
+        </section>
+
+        <div class="catalog-tabs">
+          <button class="tab-btn active" data-tab="categories">Categorias</button>
+          <button class="tab-btn" data-tab="products">Produtos</button>
+        </div>
+
+        <div class="catalog-grid">
+          <section class="catalog-card" id="categoryPanel">
+            <h3>Categoria</h3>
+            <form class="catalog-form" id="categoryForm">
+              <input type="hidden" id="category_id">
+              <div class="field">
+                <label>Nome</label>
+                <input type="text" id="category_nome" required>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Slug</label>
+                  <input type="text" id="category_slug" placeholder="gerado automaticamente">
+                </div>
+                <div class="field">
+                  <label>Ícone</label>
+                  <input type="text" id="category_icone" placeholder="🍔" maxlength="10">
+                </div>
+              </div>
+              <div class="field">
+                <label>Descrição</label>
+                <textarea id="category_descricao" placeholder="Descrição curta da categoria"></textarea>
+              </div>
+              <div class="toggle-row">
+                <label><input type="checkbox" id="category_ativo" checked> Categoria ativa</label>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Ordem</label>
+                  <input type="number" id="category_ordem" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label>&nbsp;</label>
+                  <button type="submit" class="btn-primary" id="btnSaveCategory">Salvar categoria</button>
+                </div>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn-secondary" id="btnClearCategory">Limpar</button>
+              </div>
+            </form>
+            <div class="notice" id="categoryNotice"></div>
+            <div class="warning" id="categoryWarning"></div>
+          </section>
+
+          <section class="catalog-card" id="productPanel">
+            <h3>Produto</h3>
+            <form class="catalog-form" id="productForm">
+              <input type="hidden" id="product_id">
+              <input type="hidden" id="product_image_url">
+              <div class="field">
+                <label>Nome</label>
+                <input type="text" id="product_nome" required>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Categoria</label>
+                  <select id="product_categoria" required></select>
+                </div>
+                <div class="field">
+                  <label>Preço</label>
+                  <input type="text" id="product_preco" placeholder="19,90" required>
+                </div>
+              </div>
+              <div class="field">
+                <label>Descrição</label>
+                <textarea id="product_descricao"></textarea>
+              </div>
+              <div class="field">
+                <label>Ingredientes</label>
+                <textarea id="product_ingredientes"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Imagem</label>
+                  <input type="file" id="product_image_file" accept="image/*">
+                </div>
+                <div class="field">
+                  <label>Preview</label>
+                  <div class="preview-image" id="productPreview"><span>Sem imagem</span></div>
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="field">
+                  <label>Ordem</label>
+                  <input type="number" id="product_ordem" min="0" value="0">
+                </div>
+                <div class="field">
+                  <label>Status</label>
+                  <select id="product_disponivel">
+                    <option value="1">Disponível</option>
+                    <option value="0">Indisponível</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Destaque</label>
+                  <select id="product_destaque">
+                    <option value="0">Não</option>
+                    <option value="1">Sim</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <button type="submit" class="btn-primary" id="btnSaveProduct">Salvar produto</button>
+                </div>
+                <div class="field">
+                  <button type="button" class="btn-secondary" id="btnClearProduct">Limpar</button>
+                </div>
+              </div>
+            </form>
+            <div class="notice" id="productNotice"></div>
+            <div class="warning" id="productWarning"></div>
+          </section>
+        </div>
+
+        <section class="catalog-card section-box">
+          <div class="mini-toolbar">
+            <input type="search" id="productSearch" placeholder="Buscar produto...">
+            <select id="productFilterCategory"></select>
+            <button type="button" class="btn-secondary" id="btnSeedCatalog">Restaurar catálogo padrão</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table-simple" id="productTable">
+              <thead>
+                <tr>
+                  <th>Imagem</th>
+                  <th>Produto</th>
+                  <th>Categoria</th>
+                  <th>Preço</th>
+                  <th>Status</th>
+                  <th>Destaque</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="productTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="catalog-card section-box">
+          <div class="mini-toolbar">
+            <button type="button" class="btn-secondary" id="btnRefreshCategories">Atualizar categorias</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table-simple" id="categoryTable">
+              <thead>
+                <tr>
+                  <th>Ordem</th>
+                  <th>Ícone</th>
+                  <th>Categoria</th>
+                  <th>Slug</th>
+                  <th>Produtos</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="categoryTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module" src="js/catalogo-local.js"></script>
+</body>
+</html>

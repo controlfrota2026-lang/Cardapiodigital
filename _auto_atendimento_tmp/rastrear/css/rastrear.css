@@ -1,0 +1,346 @@
+/* ============================================================
+   CARTOON LANCHES — Rastreamento do Pedido (Cliente)
+   ============================================================ */
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --red:       #D0021B;
+  --red-dark:  #A30115;
+  --red-light: #FFF0F2;
+  --bg:        #F7F4EF;
+  --white:     #FFFFFF;
+  --text:      #1A1A1A;
+  --sub:       #5A5A5A;
+  --line:      #E8E4DD;
+  --green:     #1A7A3C;
+  --green-bg:  #EBF7EF;
+  --orange:    #E8891D;
+  --orange-bg: #FFF3E0;
+  --blue:      #1A6BB5;
+  --blue-bg:   #E3F0FF;
+  --radius:    12px;
+  --shadow:    0 2px 12px rgba(0,0,0,.07);
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  min-height: 100dvh;
+}
+
+/* HERO */
+.track-header {
+  background: var(--red);
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.track-logo {
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(28px, 7vw, 40px);
+  font-weight: 700;
+  color: #fff;
+}
+
+.track-sub {
+  font-size: 13px;
+  color: rgba(255,255,255,.8);
+  margin-top: 4px;
+}
+
+/* CONTAINER */
+.track-container {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+/* BUSCA */
+.track-search {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.track-search h2 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.track-search p {
+  font-size: 13px;
+  color: var(--sub);
+  margin-bottom: 16px;
+}
+
+.track-input-group {
+  display: flex;
+  gap: 8px;
+}
+
+.track-input-group input {
+  flex: 1;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  transition: border-color .15s;
+}
+
+.track-input-group input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(208,2,27,.08);
+}
+
+.btn-track {
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s;
+}
+
+.btn-track:hover { background: var(--red-dark); }
+
+/* CARD DO PEDIDO */
+.track-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+  display: none;
+}
+
+.track-card.show { display: block; }
+
+.track-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.track-order-id {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.track-status-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+}
+
+.track-status-badge.recebido      { background: var(--blue-bg); color: var(--blue); }
+.track-status-badge.em_preparo    { background: var(--orange-bg); color: var(--orange); }
+.track-status-badge.pronto        { background: var(--green-bg); color: var(--green); }
+.track-status-badge.saiu_entrega  { background: var(--blue-bg); color: var(--blue); }
+.track-status-badge.entregue      { background: var(--green-bg); color: var(--green); }
+.track-status-badge.cancelado     { background: var(--red-light); color: var(--red); }
+
+/* TIMELINE */
+.timeline {
+  position: relative;
+  padding: 8px 0;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  padding: 10px 0;
+  position: relative;
+  opacity: .35;
+  transition: opacity .4s;
+}
+
+.timeline-item.active {
+  opacity: 1;
+}
+
+.timeline-item.current .timeline-dot {
+  box-shadow: 0 0 0 4px var(--red-light);
+}
+
+.timeline-dot {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  transition: all .3s;
+}
+
+.timeline-item.active .timeline-dot {
+  background: var(--red);
+  color: #fff;
+}
+
+.timeline-item.active.done .timeline-dot {
+  background: var(--green);
+}
+
+.timeline-info {
+  flex: 1;
+  padding-top: 6px;
+}
+
+.timeline-label {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.timeline-time {
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+/* DADOS DO PEDIDO */
+.track-details {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.track-details h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 8px;
+}
+
+.track-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.track-item:last-child { border-bottom: none; }
+
+.track-item-name { color: var(--text); font-weight: 600; }
+.track-item-qty { color: var(--sub); }
+.track-item-price { color: var(--red); font-weight: 700; }
+
+.track-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.track-total-value { color: var(--red); }
+
+.track-mesa {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 8px;
+  text-align: center;
+}
+
+/* LOADING */
+.track-loading {
+  text-align: center;
+  padding: 30px;
+  color: var(--sub);
+  display: none;
+}
+
+.track-loading.show { display: block; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.track-loading-spinner {
+  display: inline-block;
+  width: 28px; height: 28px;
+  border: 3px solid var(--line);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  margin-bottom: 10px;
+}
+
+/* ERRO */
+.track-error {
+  background: #FFF0F2;
+  color: var(--red);
+  border: 1px solid #FFD0D5;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  display: none;
+  margin-bottom: 16px;
+}
+.track-error.show { display: block; }
+
+/* ERRO no card */
+.track-card-error {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--sub);
+}
+.track-card-error .icon { font-size: 48px; margin-bottom: 12px; }
+
+/* AUTO REFRESH INDICATOR */
+.track-auto {
+  font-size: 11px;
+  color: var(--sub);
+  text-align: center;
+  margin-top: 16px;
+  display: none;
+}
+.track-auto.show { display: block; }
+
+/* RESPONSIVE */
+@media (max-width: 480px) {
+  .track-input-group { flex-direction: column; }
+  .track-card { padding: 16px; }
+}
