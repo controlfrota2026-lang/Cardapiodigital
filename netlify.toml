@@ -1,0 +1,4 @@
+[build]
+  base = "_auto_atendimento_tmp"
+  publish = "."
+  functions = "netlify/functions"
