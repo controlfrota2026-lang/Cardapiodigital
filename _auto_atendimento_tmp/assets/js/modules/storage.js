@@ -1,6 +1,6 @@
 const STORAGE_NAMESPACE = 'auto-atendimento';
 const memoryStorage = {};
-const ORDER_SYNC_ENDPOINT = '/.netlify/functions/orders';
+const ORDER_SYNC_ENDPOINT = '/api/pedidos';
 
 function namespacedKey(key) {
   return `${STORAGE_NAMESPACE}:${key}`;
