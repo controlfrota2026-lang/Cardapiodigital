@@ -258,18 +258,50 @@
     }
 
     const html = buildThermalReceipt(data);
-    const win = window.open('', '_blank', 'noopener,noreferrer,width=420,height=720');
-    if (!win) {
-      alert('O navegador bloqueou a janela de impressão.');
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    frame.style.opacity = '0';
+    frame.style.pointerEvents = 'none';
+    frame.srcdoc = html;
+
+    const cleanup = () => {
+      setTimeout(() => {
+        try {
+          frame.remove();
+        } catch (error) {
+          // Ignore cleanup errors.
+        }
+      }, 1000);
+    };
+
+    frame.onload = () => {
+      try {
+        const frameWindow = frame.contentWindow;
+        if (!frameWindow) {
+          cleanup();
+          return;
+        }
+        frameWindow.focus();
+        frameWindow.print();
+      } catch (error) {
+        alert('Não foi possível abrir a impressão do navegador.');
+      } finally {
+        cleanup();
+      }
+    };
+
+    if (!document.body) {
+      alert('A página ainda não terminou de carregar.');
       return false;
     }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    win.onload = () => {
-      win.print();
-    };
+
+    document.body.appendChild(frame);
 
     return true;
   }
