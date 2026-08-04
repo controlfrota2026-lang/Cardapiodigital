@@ -14,5 +14,8 @@
     <string name="save">Salvar</string>
     <string name="open_site">Abrir site</string>
     <string name="test_print">Testar impressão</string>
+    <string name="demo_screen">Tela de demonstração</string>
+    <string name="demo_screen_desc">Abre uma comanda de teste para validar a MTP-II antes do pedido real.</string>
+    <string name="back_to_site">Voltar ao cardápio</string>
     <string name="status_ready">Pronto.</string>
 </resources>
