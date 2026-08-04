@@ -18,6 +18,47 @@
       });
     };
 
+  function getAndroidBridge() {
+    const candidates = [
+      window.AndroidPrinter,
+      window.AndroidBridge,
+      window.WebViewBridge,
+      window.Android,
+    ];
+
+    return candidates.find((bridge) => bridge && typeof bridge === 'object') || null;
+  }
+
+  function callBridgeMethod(bridge, methodNames, payload) {
+    if (!bridge) return false;
+
+    const jsonPayload = JSON.stringify(payload);
+    for (const methodName of methodNames) {
+      if (typeof bridge[methodName] !== 'function') continue;
+      try {
+        bridge[methodName](jsonPayload);
+        return true;
+      } catch (error) {
+        // Try the next bridge method.
+      }
+    }
+
+    return false;
+  }
+
+  function normalizeItems(items = []) {
+    return items.map((item) => {
+      const quantity = Number(item.quantidade || item.qty || 0);
+      const price = Number(item.preco) || 0;
+      return {
+        nome: String(item.nome || 'Item'),
+        quantidade: quantity,
+        preco: price,
+        subtotal: price * quantity,
+      };
+    });
+  }
+
   function buildLines(items = []) {
     return items.map((item) => `
       <div class="line">
@@ -28,10 +69,85 @@
     `).join('');
   }
 
+  function buildReceiptText(data = {}) {
+    const settings = data.settings || {};
+    const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
+    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
+    const title = settings.site_nome || 'Auto Atendimento';
+    const deliveryLabel = data.deliveryType === 'retirada' ? 'Retirada no local' : 'Delivery';
+    const payment = data.payment || '';
+    const troco = data.changeFor ? `Troco para: ${formatMoney(data.changeFor)}` : '';
+    const mesa = data.mesa ? `Mesa ${data.mesa}` : '';
+    const address = data.address || {};
+
+    const lines = [
+      title,
+      'Comanda térmica',
+      mesa,
+      `Cliente: ${data.customer || 'Cliente'}`,
+      `Pagamento: ${payment}`,
+      `Entrega: ${deliveryLabel}`,
+      troco,
+      data.observations ? `Observações: ${data.observations}` : '',
+      address.rua || address.bairro || address.referencia ? 'Endereço' : '',
+      address.rua ? `${address.rua}${address.numero ? `, ${address.numero}` : ''}` : '',
+      address.bairro || '',
+      address.complemento || '',
+      address.referencia || '',
+      'Itens',
+      ...items.map((item) => `${item.nome} x${item.quantidade} - ${formatMoney(item.subtotal)}`),
+      `Total: ${formatMoney(total)}`,
+      data.orderId ? `Pedido #${data.orderId}` : '',
+      data.locationUrl ? `Localização: ${data.locationUrl}` : '',
+    ];
+
+    return lines.filter(Boolean).join('\n');
+  }
+
+  function buildAndroidPayload(data = {}) {
+    const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
+    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
+    const address = data.address || {};
+
+    return {
+      app: {
+        name: 'Auto Atendimento',
+        platform: 'android-webview',
+      },
+      orderId: data.orderId || null,
+      customer: data.customer || 'Cliente',
+      payment: data.payment || '',
+      changeFor: Number(data.changeFor) || null,
+      deliveryType: data.deliveryType || 'delivery',
+      mesa: data.mesa || null,
+      address: {
+        rua: address.rua || '',
+        numero: address.numero || '',
+        bairro: address.bairro || '',
+        complemento: address.complemento || '',
+        referencia: address.referencia || '',
+      },
+      observations: data.observations || '',
+      locationUrl: data.locationUrl || '',
+      total,
+      items,
+      receiptText: buildReceiptText({ ...data, items, total }),
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  function printViaAndroidBridge(data = {}) {
+    const bridge = getAndroidBridge();
+    if (!bridge) return false;
+
+    const payload = buildAndroidPayload(data);
+    return callBridgeMethod(bridge, ['printReceipt', 'printThermalReceipt', 'imprimirComanda', 'printOrder', 'sendPrintJob'], payload);
+  }
+
   function buildThermalReceipt(data = {}) {
     const settings = data.settings || {};
-    const items = Array.isArray(data.items) ? data.items : [];
-    const total = Number(data.total) || items.reduce((sum, item) => sum + (Number(item.preco) || 0) * (Number(item.quantidade || item.qty) || 0), 0);
+    const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
+    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
     const title = settings.site_nome || 'Auto Atendimento';
     const address = data.address || {};
     const deliveryLabel = data.deliveryType === 'retirada' ? 'Retirada no local' : 'Delivery';
@@ -99,12 +215,20 @@
     `;
   }
 
-  function printThermalReceipt(data = {}) {
+  function supportsNativePrint() {
+    return Boolean(getAndroidBridge());
+  }
+
+  function printThermalReceipt(data = {}, options = {}) {
+    if (!options.forceBrowser && printViaAndroidBridge(data)) {
+      return true;
+    }
+
     const html = buildThermalReceipt(data);
     const win = window.open('', '_blank', 'noopener,noreferrer,width=420,height=720');
     if (!win) {
       alert('O navegador bloqueou a janela de impressão.');
-      return;
+      return false;
     }
     win.document.open();
     win.document.write(html);
@@ -113,10 +237,15 @@
     win.onload = () => {
       win.print();
     };
+
+    return true;
   }
 
   window.AutoAtendimentoPrinter = {
     buildThermalReceipt,
+    buildAndroidPayload,
+    buildReceiptText,
     printThermalReceipt,
+    supportsNativePrint,
   };
 })();
