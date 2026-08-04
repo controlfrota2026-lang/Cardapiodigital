@@ -4,33 +4,22 @@ import android.webkit.JavascriptInterface
 
 class WebAppBridge(
     private val activity: MainActivity,
-    private val printer: BluetoothThermalPrinter,
 ) {
     @JavascriptInterface
-    fun printReceipt(json: String) = printPayload(json)
+    fun printReceipt(json: String) = activity.handlePrintJob(json)
 
     @JavascriptInterface
-    fun printThermalReceipt(json: String) = printPayload(json)
+    fun printThermalReceipt(json: String) = activity.handlePrintJob(json)
 
     @JavascriptInterface
-    fun imprimirComanda(json: String) = printPayload(json)
+    fun imprimirComanda(json: String) = activity.handlePrintJob(json)
 
     @JavascriptInterface
-    fun printOrder(json: String) = printPayload(json)
+    fun printOrder(json: String) = activity.handlePrintJob(json)
 
     @JavascriptInterface
-    fun sendPrintJob(json: String) = printPayload(json)
+    fun sendPrintJob(json: String) = activity.handlePrintJob(json)
 
-    private fun printPayload(json: String) {
-        activity.runOnUiThread {
-            activity.findViewById<android.widget.TextView>(R.id.statusView).text = "Enviando para a impressora..."
-        }
-
-        Thread {
-            val result = printer.printReceiptJson(json)
-            activity.runOnUiThread {
-                activity.findViewById<android.widget.TextView>(R.id.statusView).text = result.message
-            }
-        }.start()
-    }
+    @JavascriptInterface
+    fun testPrint() = activity.handleNativeTestPrint()
 }

@@ -2,8 +2,15 @@
     <string name="app_name">Auto Atendimento MTP-II</string>
     <string name="url_label">URL do cardápio</string>
     <string name="url_hint">https://seu-projeto.pages.dev/</string>
+    <string name="transport_label">Modo de impressão</string>
+    <string name="transport_bluetooth">Bluetooth</string>
+    <string name="transport_usb">USB OTG</string>
     <string name="mac_label">MAC da MTP-II</string>
     <string name="mac_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="usb_vendor_label">USB Vendor ID opcional</string>
+    <string name="usb_vendor_hint">Ex: 1234</string>
+    <string name="usb_product_label">USB Product ID opcional</string>
+    <string name="usb_product_hint">Ex: 5678</string>
     <string name="save">Salvar</string>
     <string name="open_site">Abrir site</string>
     <string name="test_print">Testar impressão</string>

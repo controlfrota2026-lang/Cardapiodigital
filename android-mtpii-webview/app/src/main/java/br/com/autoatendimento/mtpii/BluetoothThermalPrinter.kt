@@ -8,39 +8,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.text.Normalizer
 import java.util.UUID
-
-data class PrintResult(
-    val success: Boolean,
-    val message: String,
-)
-
-data class ReceiptItem(
-    val nome: String,
-    val quantidade: Int,
-    val preco: Double,
-    val subtotal: Double,
-)
-
-data class ReceiptPayload(
-    val orderId: String,
-    val customer: String,
-    val payment: String,
-    val changeFor: Double?,
-    val deliveryType: String,
-    val mesa: String,
-    val observations: String,
-    val locationUrl: String,
-    val total: Double,
-    val address: Map<String, String>,
-    val items: List<ReceiptItem>,
-    val receiptText: String,
-)
 
 class BluetoothThermalPrinter(private val context: Context) {
     private val adapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
@@ -53,7 +22,7 @@ class BluetoothThermalPrinter(private val context: Context) {
 
     fun printReceiptJson(json: String): PrintResult {
         val payload = try {
-            parsePayload(json)
+            ReceiptCodec.parsePayload(json)
         } catch (error: Exception) {
             return PrintResult(false, "Falha ao ler o pedido: ${error.message ?: "JSON inválido"}")
         }
@@ -76,21 +45,7 @@ class BluetoothThermalPrinter(private val context: Context) {
             items = listOf(
                 ReceiptItem("Misto Quente", 1, 15.0, 15.0)
             ),
-            receiptText = buildReceiptText(
-                orderId = "TESTE",
-                customer = "Cliente de teste",
-                payment = "Pix",
-                deliveryType = "delivery",
-                mesa = "",
-                observations = "Impressão de teste da MTP-II",
-                locationUrl = "",
-                total = 15.0,
-                address = emptyMap(),
-                items = listOf(
-                    ReceiptItem("Misto Quente", 1, 15.0, 15.0)
-                ),
-                changeFor = null
-            ),
+            receiptText = "",
         )
 
         return printPayload(payload)
@@ -111,19 +66,7 @@ class BluetoothThermalPrinter(private val context: Context) {
         }
 
         val text = payload.receiptText.ifBlank {
-            buildReceiptText(
-                orderId = payload.orderId,
-                customer = payload.customer,
-                payment = payload.payment,
-                deliveryType = payload.deliveryType,
-                mesa = payload.mesa,
-                observations = payload.observations,
-                locationUrl = payload.locationUrl,
-                total = payload.total,
-                address = payload.address,
-                items = payload.items,
-                changeFor = payload.changeFor,
-            )
+            ReceiptCodec.buildReceiptText(payload)
         }
 
         val socket = openSocket(target)
@@ -131,7 +74,7 @@ class BluetoothThermalPrinter(private val context: Context) {
 
         return try {
             socket.outputStream.use { output ->
-                output.write(buildEscPosBytes(text))
+                output.write(ReceiptCodec.buildEscPosBytes(text))
                 output.flush()
             }
             socket.close()
@@ -169,124 +112,6 @@ class BluetoothThermalPrinter(private val context: Context) {
         } catch (_: Exception) {
             null
         }
-    }
-
-    private fun parsePayload(json: String): ReceiptPayload {
-        val raw = JSONObject(json)
-        val items = raw.optJSONArray("items").toReceiptItems()
-        val address = raw.optJSONObject("address").toStringMap()
-
-        return ReceiptPayload(
-            orderId = raw.opt("orderId")?.toString().orEmpty(),
-            customer = raw.optString("customer", "Cliente"),
-            payment = raw.optString("payment", ""),
-            changeFor = if (raw.isNull("changeFor")) null else raw.optDouble("changeFor"),
-            deliveryType = raw.optString("deliveryType", "delivery"),
-            mesa = raw.opt("mesa")?.toString().orEmpty(),
-            observations = raw.optString("observations", ""),
-            locationUrl = raw.optString("locationUrl", ""),
-            total = raw.optDouble("total", 0.0),
-            address = address,
-            items = items,
-            receiptText = raw.optString("receiptText", ""),
-        )
-    }
-
-    private fun buildEscPosBytes(text: String): ByteArray {
-        val output = ByteArrayOutputStream()
-        output.write(byteArrayOf(0x1B, 0x40)) // Initialize printer
-        output.write(byteArrayOf(0x1B, 0x61, 0x00)) // Left align
-        output.write(normalizePrintableText(text).toByteArray(Charsets.US_ASCII))
-        output.write("\n\n\n".toByteArray(Charsets.US_ASCII))
-        return output.toByteArray()
-    }
-
-    private fun buildReceiptText(
-        orderId: String,
-        customer: String,
-        payment: String,
-        deliveryType: String,
-        mesa: String,
-        observations: String,
-        locationUrl: String,
-        total: Double,
-        address: Map<String, String>,
-        items: List<ReceiptItem>,
-        changeFor: Double?,
-    ): String {
-        val deliveryLabel = if (deliveryType == "retirada") "Retirada no local" else "Delivery"
-        val lines = mutableListOf<String>()
-        lines += "AUTO ATENDIMENTO"
-        lines += "COMANDA TERMICA"
-        if (mesa.isNotBlank()) lines += "MESA $mesa"
-        lines += "Cliente: $customer"
-        lines += "Pagamento: $payment"
-        lines += "Entrega: $deliveryLabel"
-        if (changeFor != null) lines += "Troco para: ${money(changeFor)}"
-        if (observations.isNotBlank()) lines += "Obs: $observations"
-        if (address.values.any { it.isNotBlank() }) {
-            lines += "Endereco:"
-            address["rua"].orEmpty().takeIf { it.isNotBlank() }?.let { lines += it }
-            address["numero"].orEmpty().takeIf { it.isNotBlank() }?.let { lines += it }
-            address["bairro"].orEmpty().takeIf { it.isNotBlank() }?.let { lines += it }
-            address["complemento"].orEmpty().takeIf { it.isNotBlank() }?.let { lines += it }
-            address["referencia"].orEmpty().takeIf { it.isNotBlank() }?.let { lines += it }
-        }
-        lines += "Itens:"
-        items.forEach { item ->
-            lines += "${item.nome} x${item.quantidade} - ${money(item.subtotal)}"
-        }
-        lines += "Total: ${money(total)}"
-        if (orderId.isNotBlank()) lines += "Pedido #$orderId"
-        if (locationUrl.isNotBlank()) lines += "Localizacao: $locationUrl"
-        return lines.joinToString("\n")
-    }
-
-    private fun normalizePrintableText(text: String): String {
-        val normalized = Normalizer.normalize(text, Normalizer.Form.NFD)
-            .replace("\\p{Mn}+".toRegex(), "")
-        return normalized
-            .replace("—", "-")
-            .replace("–", "-")
-            .replace("•", "*")
-            .replace("“", "\"")
-            .replace("”", "\"")
-            .replace("’", "'")
-            .replace("\r\n", "\n")
-            .replace('\r', '\n')
-    }
-
-    private fun money(value: Double): String {
-        return "R$ " + String.format(java.util.Locale("pt", "BR"), "%.2f", value)
-    }
-
-    private fun JSONArray?.toReceiptItems(): List<ReceiptItem> {
-        if (this == null) return emptyList()
-        val result = mutableListOf<ReceiptItem>()
-        for (index in 0 until length()) {
-            val item = optJSONObject(index) ?: continue
-            val quantity = item.optInt("quantidade", item.optInt("qty", 0))
-            val price = item.optDouble("preco", 0.0)
-            val subtotal = item.optDouble("subtotal", price * quantity)
-            result += ReceiptItem(
-                nome = item.optString("nome", "Item"),
-                quantidade = quantity,
-                preco = price,
-                subtotal = subtotal,
-            )
-        }
-        return result
-    }
-
-    private fun JSONObject?.toStringMap(): Map<String, String> {
-        if (this == null) return emptyMap()
-        val keys = keys()
-        val result = linkedMapOf<String, String>()
-        while (keys.hasNext()) {
-            val key = keys.next()
-            result[key] = optString(key, "")
-        }
-        return result
     }
 
     companion object {
