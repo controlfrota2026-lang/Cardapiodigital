@@ -14,6 +14,8 @@ This folder contains an Android app that wraps the web project in a `WebView` an
 - `android-mtpii-webview/settings.gradle.kts`
 - `android-mtpii-webview/build.gradle.kts`
 - `android-mtpii-webview/app/build.gradle.kts`
+- `android-mtpii-webview/gradlew`
+- `android-mtpii-webview/gradlew.bat`
 
 ## Important setup
 
@@ -22,6 +24,7 @@ This folder contains an Android app that wraps the web project in a `WebView` an
 - Replace the default site URL with your published Pages URL.
 - For USB OTG, select `USB OTG` in the app and optionally fill `Vendor ID` and `Product ID`.
 - If those fields are blank, the app will try to auto-detect a compatible USB printer interface.
+- The wrapper scripts are already in place, but if `gradle-wrapper.jar` is missing, Android Studio will usually recreate it on sync or you can let it generate a fresh wrapper from the IDE.
 
 ## Bridge contract
 
@@ -39,6 +42,6 @@ The JSON format is documented in:
 
 ## Notes
 
-- This is a starter project, not a complete Android Studio wrapper with Gradle wrapper files.
-- Open it in Android Studio and let the IDE generate or sync the wrapper if needed.
+- This project now includes `gradlew`, `gradlew.bat`, and `gradle/wrapper/gradle-wrapper.properties`.
+- The only missing wrapper piece in this workspace is `gradle/wrapper/gradle-wrapper.jar`; Android Studio can recreate it on sync if needed.
 - If you want, the next step can be adding automatic device scanning and a prettier printer picker.
