@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Auto Atendimento MTP-II</string>
+    <string name="url_label">URL do cardápio</string>
+    <string name="url_hint">https://seu-projeto.pages.dev/</string>
+    <string name="mac_label">MAC da MTP-II</string>
+    <string name="mac_hint">AA:BB:CC:DD:EE:FF</string>
+    <string name="save">Salvar</string>
+    <string name="open_site">Abrir site</string>
+    <string name="test_print">Testar impressão</string>
+    <string name="status_ready">Pronto.</string>
+</resources>
