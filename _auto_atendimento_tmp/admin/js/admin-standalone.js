@@ -21,6 +21,7 @@
     cor_principal: '#D0021B',
     cor_secundaria: '#1A7A3C',
     texto_rodape: 'Auto Atendimento',
+    impressao_automatica_android: true,
     logo_url: '',
   };
 
@@ -135,6 +136,11 @@
         el.value = settings[name] ?? '';
       }
     });
+
+    const autoPrint = document.getElementById('impressao_automatica_android');
+    if (autoPrint) {
+      autoPrint.checked = settings.impressao_automatica_android !== false;
+    }
   }
 
   function updatePreview(settings) {
@@ -185,6 +191,7 @@
       cor_principal: get('cor_principal'),
       cor_secundaria: get('cor_secundaria'),
       texto_rodape: get('texto_rodape'),
+      impressao_automatica_android: Boolean(document.getElementById('impressao_automatica_android')?.checked),
     };
   }
 

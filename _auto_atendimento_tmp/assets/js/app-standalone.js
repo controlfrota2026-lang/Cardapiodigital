@@ -666,6 +666,10 @@
     return printer.printOrderOnAndroid(order, ESTADO.settings);
   }
 
+  function shouldAutoPrintAndroid() {
+    return ESTADO.settings.impressao_automatica_android !== false;
+  }
+
   function imprimirComanda() {
     if (!Object.keys(ESTADO.carrinho).length) {
       alert('Adicione pelo menos um item.');
@@ -791,7 +795,7 @@
       };
 
     const order = salvarPedidoLocal(orderData);
-    const impressoNoAndroid = printOrderOnAndroid(order);
+    const impressoNoAndroid = shouldAutoPrintAndroid() ? printOrderOnAndroid(order) : false;
 
     const msg = buildWhatsappMessage(order.id, nomeCliente, pagamento, troco, observacoes, endereco);
     const telefone = ESTADO.settings.site_whatsapp || '';

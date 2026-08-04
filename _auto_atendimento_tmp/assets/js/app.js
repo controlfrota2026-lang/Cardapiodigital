@@ -380,6 +380,10 @@ function printOrderOnAndroid(order) {
   return printer.printOrderOnAndroid(order, ESTADO.settings);
 }
 
+function shouldAutoPrintAndroid() {
+  return ESTADO.settings.impressao_automatica_android !== false;
+}
+
 function imprimirComanda() {
   if (!Object.keys(ESTADO.carrinho).length) {
     alert('Adicione pelo menos um item.');
@@ -506,7 +510,7 @@ async function enviarWhatsApp() {
     };
 
   const order = salvarPedidoLocal(orderData);
-  const impressoNoAndroid = printOrderOnAndroid(order);
+  const impressoNoAndroid = shouldAutoPrintAndroid() ? printOrderOnAndroid(order) : false;
 
   const msg = buildWhatsappMessage(
     order.id,
