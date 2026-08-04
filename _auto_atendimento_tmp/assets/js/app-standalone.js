@@ -604,7 +604,7 @@
     }));
   }
 
-  function buildPrintPayload() {
+  function buildPrintPayload(orderId = null) {
     const orderApi = window.AutoAtendimentoOrder;
     const checkout = orderApi && typeof orderApi.buildCheckoutSnapshot === 'function'
       ? orderApi.buildCheckoutSnapshot({
@@ -638,7 +638,7 @@
         total: totalCarrinho(),
       };
     if (orderApi && typeof orderApi.buildPrintPayload === 'function') {
-      return orderApi.buildPrintPayload(checkout);
+      return orderApi.buildPrintPayload({ ...checkout, orderId });
     }
 
     return {
@@ -653,7 +653,17 @@
       observations: checkout.observations,
       items: buildOrderItems(),
       total: checkout.total,
+      orderId,
     };
+  }
+
+  function printOrderOnAndroid(order) {
+    const printer = window.AutoAtendimentoPrinter;
+    if (!printer || typeof printer.printOrderOnAndroid !== 'function') {
+      return false;
+    }
+
+    return printer.printOrderOnAndroid(order, ESTADO.settings);
   }
 
   function imprimirComanda() {
@@ -781,6 +791,7 @@
       };
 
     const order = salvarPedidoLocal(orderData);
+    const impressoNoAndroid = printOrderOnAndroid(order);
 
     const msg = buildWhatsappMessage(order.id, nomeCliente, pagamento, troco, observacoes, endereco);
     const telefone = ESTADO.settings.site_whatsapp || '';
@@ -809,7 +820,9 @@
       renderizarCardapio();
     }
 
-    showToast(`âœ“ Pedido #${order.id} enviado!`);
+    showToast(impressoNoAndroid
+      ? `âœ“ Pedido #${order.id} impresso na MTP-II e enviado!`
+      : `âœ“ Pedido #${order.id} enviado!`);
   }
 
   function irParaSecao(id, btn) {

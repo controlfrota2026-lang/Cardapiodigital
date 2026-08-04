@@ -59,6 +59,32 @@
     });
   }
 
+  function buildPrintPayloadFromOrder(order = {}, settings = {}) {
+    const items = normalizeItems(Array.isArray(order.itens) ? order.itens : []);
+    const total = Number(order.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
+
+    return {
+      settings,
+      orderId: order.id || null,
+      customer: order.nome_cliente || 'Cliente',
+      payment: order.forma_pagamento || '',
+      changeFor: Number(order.troco_para) || null,
+      deliveryType: order.tipo_entrega || 'delivery',
+      mesa: order.mesa || null,
+      address: {
+        rua: order.rua || '',
+        numero: order.numero || '',
+        bairro: order.bairro || '',
+        complemento: order.complemento || '',
+        referencia: order.referencia || '',
+      },
+      locationUrl: order.localizacao_url || '',
+      observations: order.observacoes || '',
+      items,
+      total,
+    };
+  }
+
   function buildLines(items = []) {
     return items.map((item) => `
       <div class="line">
@@ -142,6 +168,13 @@
 
     const payload = buildAndroidPayload(data);
     return callBridgeMethod(bridge, ['printReceipt', 'printThermalReceipt', 'imprimirComanda', 'printOrder', 'sendPrintJob'], payload);
+  }
+
+  function printOrderOnAndroid(order = {}, settings = {}) {
+    const bridge = getAndroidBridge();
+    if (!bridge) return false;
+
+    return printViaAndroidBridge(buildPrintPayloadFromOrder(order, settings));
   }
 
   function buildThermalReceipt(data = {}) {
@@ -244,8 +277,10 @@
   window.AutoAtendimentoPrinter = {
     buildThermalReceipt,
     buildAndroidPayload,
+    buildPrintPayloadFromOrder,
     buildReceiptText,
     printThermalReceipt,
+    printOrderOnAndroid,
     supportsNativePrint,
   };
 })();

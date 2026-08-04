@@ -318,7 +318,7 @@ function buildOrderItems() {
   }));
 }
 
-function buildPrintPayload() {
+function buildPrintPayload(orderId = null) {
   const orderApi = window.AutoAtendimentoOrder;
   const checkout = orderApi && typeof orderApi.buildCheckoutSnapshot === 'function'
     ? orderApi.buildCheckoutSnapshot({
@@ -352,7 +352,7 @@ function buildPrintPayload() {
       total: totalCarrinho(),
     };
   if (orderApi && typeof orderApi.buildPrintPayload === 'function') {
-    return orderApi.buildPrintPayload(checkout);
+    return orderApi.buildPrintPayload({ ...checkout, orderId });
   }
 
   return {
@@ -367,7 +367,17 @@ function buildPrintPayload() {
     observations: checkout.observations,
     items: buildOrderItems(),
     total: checkout.total,
+    orderId,
   };
+}
+
+function printOrderOnAndroid(order) {
+  const printer = window.AutoAtendimentoPrinter;
+  if (!printer || typeof printer.printOrderOnAndroid !== 'function') {
+    return false;
+  }
+
+  return printer.printOrderOnAndroid(order, ESTADO.settings);
 }
 
 function imprimirComanda() {
@@ -496,6 +506,7 @@ async function enviarWhatsApp() {
     };
 
   const order = salvarPedidoLocal(orderData);
+  const impressoNoAndroid = printOrderOnAndroid(order);
 
   const msg = buildWhatsappMessage(
     order.id,
@@ -533,7 +544,9 @@ async function enviarWhatsApp() {
   }
 
   const rastrearUrl = cleanup.rastrearUrl || `?pedido=${order.id}`;
-  showToast(`âœ“ Pedido #${order.id} enviado! Acompanhe em ${rastrearUrl}`);
+  showToast(impressoNoAndroid
+    ? `âœ“ Pedido #${order.id} impresso na MTP-II e enviado! Acompanhe em ${rastrearUrl}`
+    : `âœ“ Pedido #${order.id} enviado! Acompanhe em ${rastrearUrl}`);
 }
 
 function irParaSecao(id, btn) {
