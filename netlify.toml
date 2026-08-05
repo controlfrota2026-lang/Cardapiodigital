@@ -1,0 +1,6 @@
+[build]
+  publish = "_auto_atendimento_tmp"
+  functions = "_auto_atendimento_tmp/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
