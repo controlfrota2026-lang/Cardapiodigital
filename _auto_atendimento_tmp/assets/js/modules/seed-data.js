@@ -11,7 +11,6 @@ export const DEFAULT_SETTINGS = {
   cor_principal: '#D0021B',
   cor_secundaria: '#1A7A3C',
   texto_rodape: 'Auto Atendimento',
-  impressao_automatica_android: true,
   logo_url: '',
 };
 
@@ -88,3 +87,4 @@ export const DEFAULT_PRODUCTS = [
     ordem: 1,
   },
 ];
+

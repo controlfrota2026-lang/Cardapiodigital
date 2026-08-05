@@ -59,32 +59,6 @@
     });
   }
 
-  function buildPrintPayloadFromOrder(order = {}, settings = {}) {
-    const items = normalizeItems(Array.isArray(order.itens) ? order.itens : []);
-    const total = Number(order.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
-
-    return {
-      settings,
-      orderId: order.id || null,
-      customer: order.nome_cliente || 'Cliente',
-      payment: order.forma_pagamento || '',
-      changeFor: Number(order.troco_para) || null,
-      deliveryType: order.tipo_entrega || 'delivery',
-      mesa: order.mesa || null,
-      address: {
-        rua: order.rua || '',
-        numero: order.numero || '',
-        bairro: order.bairro || '',
-        complemento: order.complemento || '',
-        referencia: order.referencia || '',
-      },
-      locationUrl: order.localizacao_url || '',
-      observations: order.observacoes || '',
-      items,
-      total,
-    };
-  }
-
   function buildLines(items = []) {
     return items.map((item) => `
       <div class="line">
@@ -170,13 +144,6 @@
     return callBridgeMethod(bridge, ['printReceipt', 'printThermalReceipt', 'imprimirComanda', 'printOrder', 'sendPrintJob'], payload);
   }
 
-  function printOrderOnAndroid(order = {}, settings = {}) {
-    const bridge = getAndroidBridge();
-    if (!bridge) return false;
-
-    return printViaAndroidBridge(buildPrintPayloadFromOrder(order, settings));
-  }
-
   function buildThermalReceipt(data = {}) {
     const settings = data.settings || {};
     const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
@@ -258,50 +225,18 @@
     }
 
     const html = buildThermalReceipt(data);
-    const frame = document.createElement('iframe');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.style.position = 'fixed';
-    frame.style.right = '0';
-    frame.style.bottom = '0';
-    frame.style.width = '0';
-    frame.style.height = '0';
-    frame.style.border = '0';
-    frame.style.opacity = '0';
-    frame.style.pointerEvents = 'none';
-    frame.srcdoc = html;
-
-    const cleanup = () => {
-      setTimeout(() => {
-        try {
-          frame.remove();
-        } catch (error) {
-          // Ignore cleanup errors.
-        }
-      }, 1000);
-    };
-
-    frame.onload = () => {
-      try {
-        const frameWindow = frame.contentWindow;
-        if (!frameWindow) {
-          cleanup();
-          return;
-        }
-        frameWindow.focus();
-        frameWindow.print();
-      } catch (error) {
-        alert('Não foi possível abrir a impressão do navegador.');
-      } finally {
-        cleanup();
-      }
-    };
-
-    if (!document.body) {
-      alert('A página ainda não terminou de carregar.');
+    const win = window.open('', '_blank', 'noopener,noreferrer,width=420,height=720');
+    if (!win) {
+      alert('O navegador bloqueou a janela de impressão.');
       return false;
     }
-
-    document.body.appendChild(frame);
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    win.onload = () => {
+      win.print();
+    };
 
     return true;
   }
@@ -309,10 +244,8 @@
   window.AutoAtendimentoPrinter = {
     buildThermalReceipt,
     buildAndroidPayload,
-    buildPrintPayloadFromOrder,
     buildReceiptText,
     printThermalReceipt,
-    printOrderOnAndroid,
     supportsNativePrint,
   };
 })();

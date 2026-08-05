@@ -33,11 +33,6 @@ function fillForm(settings) {
       el.value = settings[name] ?? '';
     }
   });
-
-  const autoPrint = document.getElementById('impressao_automatica_android');
-  if (autoPrint) {
-    autoPrint.checked = settings.impressao_automatica_android !== false;
-  }
 }
 
 function updatePreview(settings) {
@@ -89,7 +84,6 @@ function readForm() {
     cor_principal: get('cor_principal'),
     cor_secundaria: get('cor_secundaria'),
     texto_rodape: get('texto_rodape'),
-    impressao_automatica_android: Boolean(document.getElementById('impressao_automatica_android')?.checked),
   };
 }
 

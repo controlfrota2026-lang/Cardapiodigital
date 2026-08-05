@@ -123,7 +123,6 @@ function renderOrdersTable() {
 
 function buildActionButtons(order) {
   const buttons = [];
-  buttons.push(`<button type="button" class="primary" data-print-order>Imprimir comanda</button>`);
   const currentIndex = ORDER_STEPS.indexOf(order.status);
 
   if (order.status !== 'cancelado' && order.status !== 'finalizado') {
@@ -144,19 +143,6 @@ function buildActionButtons(order) {
   }
 
   return buttons.join('');
-}
-
-function printOrder(order) {
-  const printer = window.AutoAtendimentoPrinter;
-  if (!printer || typeof printer.printOrderOnAndroid !== 'function') {
-    alert('A impressão Android só funciona quando o painel estiver aberto no app WebView.');
-    return;
-  }
-
-  const ok = printer.printOrderOnAndroid(order, getSettings());
-  if (!ok) {
-    alert('Não foi possível acionar a impressora MTP-II.');
-  }
 }
 
 function renderOrderDetail(order) {
@@ -216,11 +202,6 @@ function renderOrderDetail(order) {
   const actionsEl = document.getElementById('detailActions');
   if (actionsEl) {
     actionsEl.innerHTML = buildActionButtons(order);
-    actionsEl.querySelectorAll('[data-print-order]').forEach((button) => {
-      button.addEventListener('click', () => {
-        printOrder(order);
-      });
-    });
     actionsEl.querySelectorAll('[data-status]').forEach((button) => {
       button.addEventListener('click', () => {
         const status = button.getAttribute('data-status');
