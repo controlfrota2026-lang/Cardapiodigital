@@ -1,0 +1,6 @@
+/admin    /admin/index.html    200
+/admin/*  /admin/index.html    200
+/cozinha  /cozinha/index.html   200
+/cozinha/* /cozinha/index.html  200
+/rastrear /rastrear/index.html  200
+/rastrear/* /rastrear/index.html 200
