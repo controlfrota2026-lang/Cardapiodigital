@@ -1,4 +1,4 @@
-package br.com.autoatendimento.mtpii
+package br.com.mharmal.printer
 
 import android.content.Context
 import android.hardware.usb.UsbConstants

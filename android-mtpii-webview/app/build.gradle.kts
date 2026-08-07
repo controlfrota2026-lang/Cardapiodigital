@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "br.com.autoatendimento.mtpii"
+    namespace = "br.com.mharmal.printer"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "br.com.autoatendimento.mtpii"
+        applicationId = "br.com.mharmal.printer"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

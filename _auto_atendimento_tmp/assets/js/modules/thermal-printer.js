@@ -29,6 +29,13 @@
     return candidates.find((bridge) => bridge && typeof bridge === 'object') || null;
   }
 
+  function getLocalBridgeUrl() {
+    const globalUrl = typeof window.AUTO_ATENDIMENTO_PRINT_BRIDGE_URL === 'string'
+      ? window.AUTO_ATENDIMENTO_PRINT_BRIDGE_URL.trim()
+      : '';
+    return globalUrl || 'http://127.0.0.1:8765/print';
+  }
+
   function callBridgeMethod(bridge, methodNames, payload) {
     if (!bridge) return false;
 
@@ -144,6 +151,20 @@
     return callBridgeMethod(bridge, ['printReceipt', 'printThermalReceipt', 'imprimirComanda', 'printOrder', 'sendPrintJob'], payload);
   }
 
+  function printViaLocalBridge(data = {}) {
+    const payload = buildAndroidPayload(data);
+    try {
+      const request = new XMLHttpRequest();
+      request.open('POST', getLocalBridgeUrl(), false);
+      request.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
+      request.setRequestHeader('Accept', 'application/json');
+      request.send(JSON.stringify(payload));
+      return request.status >= 200 && request.status < 300;
+    } catch (error) {
+      return false;
+    }
+  }
+
   function buildThermalReceipt(data = {}) {
     const settings = data.settings || {};
     const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
@@ -220,6 +241,10 @@
   }
 
   function printThermalReceipt(data = {}, options = {}) {
+    if (!options.forceBrowser && printViaLocalBridge(data)) {
+      return true;
+    }
+
     if (!options.forceBrowser && printViaAndroidBridge(data)) {
       return true;
     }

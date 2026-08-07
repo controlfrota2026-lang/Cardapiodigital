@@ -155,6 +155,7 @@ body {
 }
 
 .track-status-badge.recebido      { background: var(--blue-bg); color: var(--blue); }
+.track-status-badge.impresso      { background: #E8F5E9; color: #2E7D32; }
 .track-status-badge.em_preparo    { background: var(--orange-bg); color: var(--orange); }
 .track-status-badge.pronto        { background: var(--green-bg); color: var(--green); }
 .track-status-badge.saiu_entrega  { background: var(--blue-bg); color: var(--blue); }

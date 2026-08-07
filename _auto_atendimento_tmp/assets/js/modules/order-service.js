@@ -1,10 +1,11 @@
 import { getOrders, getSettings, saveOrder, updateOrder } from './store.js';
 import { formatCurrency } from './utils.js';
 
-export const ORDER_STEPS = ['recebido', 'em_preparo', 'pronto', 'entregue', 'finalizado'];
+export const ORDER_STEPS = ['recebido', 'impresso', 'em_preparo', 'pronto', 'entregue', 'finalizado'];
 
 export const ORDER_LABELS = {
   recebido: 'Recebido',
+  impresso: 'Impresso',
   em_preparo: 'Em preparo',
   pronto: 'Pronto',
   entregue: 'Entregue',

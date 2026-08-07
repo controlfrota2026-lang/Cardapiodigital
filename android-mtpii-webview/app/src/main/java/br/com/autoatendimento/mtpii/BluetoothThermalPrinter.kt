@@ -1,4 +1,4 @@
-package br.com.autoatendimento.mtpii
+package br.com.mharmal.printer
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter

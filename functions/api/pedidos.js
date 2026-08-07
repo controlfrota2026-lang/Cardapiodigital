@@ -60,6 +60,11 @@ async function readBody(request) {
   }
 }
 
+function parsePositiveInt(value) {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 function buildOrder(payload = {}) {
   const now = new Date().toISOString();
   return {
@@ -70,6 +75,15 @@ function buildOrder(payload = {}) {
     status_history: [{ status: 'recebido', at: now }],
     ...payload,
   };
+}
+
+function normalizeStatusHistory(history, status, at = new Date().toISOString()) {
+  const nextHistory = Array.isArray(history) ? history.filter((entry) => entry && entry.status) : [];
+  const last = nextHistory[nextHistory.length - 1];
+  if (!last || last.status !== status) {
+    nextHistory.push({ status, at });
+  }
+  return nextHistory;
 }
 
 export async function onRequest(context) {
@@ -83,7 +97,16 @@ export async function onRequest(context) {
   const method = (request.method || 'GET').toUpperCase();
 
   if (method === 'GET') {
-    return json({ pedidos: await readOrders(db) });
+    const url = new URL(request.url);
+    const afterId = parsePositiveInt(url.searchParams.get('after_id'));
+    const statusFilter = String(url.searchParams.get('status') || '').trim();
+    const pedidos = (await readOrders(db)).filter((pedido) => {
+      const orderId = Number(pedido?.id) || 0;
+      const matchesAfterId = afterId ? orderId > afterId : true;
+      const matchesStatus = !statusFilter || statusFilter === 'all' || String(pedido?.status || '') === statusFilter;
+      return matchesAfterId && matchesStatus;
+    });
+    return json({ pedidos });
   }
 
   const body = await readBody(request);
@@ -93,6 +116,34 @@ export async function onRequest(context) {
 
   if (method === 'POST') {
     const dados = body && typeof body === 'object' ? body : {};
+
+    if (dados.id && dados.status) {
+      const id = parsePositiveInt(dados.id);
+      const status = String(dados.status || '').trim();
+      if (!id || !status) {
+        return json({ error: 'Envie { id, status }.' }, 400);
+      }
+
+      const pedidos = await readOrders(db);
+      const index = pedidos.findIndex((pedido) => Number(pedido?.id) === id);
+      if (index === -1) {
+        return json({ error: 'Pedido não encontrado.' }, 404);
+      }
+
+      const current = pedidos[index];
+      const now = new Date().toISOString();
+      const nextPedido = {
+        ...current,
+        status,
+        updated_at: now,
+        status_history: normalizeStatusHistory(current.status_history, status, now),
+      };
+
+      pedidos[index] = nextPedido;
+      await writeOrders(db, pedidos);
+      return json({ pedido: nextPedido, pedidos });
+    }
+
     const pedidos = await readOrders(db);
     const pedido = buildOrder(dados);
     pedidos.unshift(pedido);
@@ -113,6 +164,33 @@ export async function onRequest(context) {
 
     await writeOrders(db, pedidos);
     return json({ pedidos });
+  }
+
+  if (method === 'PATCH') {
+    const id = parsePositiveInt(body?.id);
+    const status = String(body?.status || '').trim();
+    if (!id || !status) {
+      return json({ error: 'Envie { id, status }.' }, 400);
+    }
+
+    const pedidos = await readOrders(db);
+    const index = pedidos.findIndex((pedido) => Number(pedido?.id) === id);
+    if (index === -1) {
+      return json({ error: 'Pedido não encontrado.' }, 404);
+    }
+
+    const current = pedidos[index];
+    const now = new Date().toISOString();
+    const nextPedido = {
+      ...current,
+      status,
+      updated_at: now,
+      status_history: normalizeStatusHistory(current.status_history, status, now),
+    };
+
+    pedidos[index] = nextPedido;
+    await writeOrders(db, pedidos);
+    return json({ pedido: nextPedido, pedidos });
   }
 
   return json({ error: 'Método não suportado.' }, 405);

@@ -138,3 +138,18 @@ export async function pushRemoteOrders(orders) {
     return false;
   }
 }
+
+export async function pushRemoteOrder(order) {
+  if (!canSyncOrdersRemotely()) return false;
+
+  try {
+    const response = await fetch(ORDER_SYNC_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(order),
+    });
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+}

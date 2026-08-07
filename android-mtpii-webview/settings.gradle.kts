@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AutoAtendimentoMTPii"
+rootProject.name = "MharmalPrinter"
 include(":app")

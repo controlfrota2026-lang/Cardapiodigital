@@ -11,6 +11,8 @@ import {
 import { escapeHtml, formatCurrency, slugify } from '../../assets/js/modules/utils.js';
 
 let activeTab = 'categories';
+const MAX_IMAGE_EDGE = 720;
+const IMAGE_OUTPUT_QUALITY = 0.74;
 
 function bindSidebar() {
   const toggleBtn = document.getElementById('btnToggleSidebar');
@@ -48,6 +50,13 @@ function currentCategories() {
 
 function currentProducts() {
   return getAllProducts();
+}
+
+function normalizeOrderValue(value, fallback = 0) {
+  const text = String(value ?? '').trim();
+  if (!text) return fallback;
+  const number = Number(text);
+  return Number.isFinite(number) ? number : fallback;
 }
 
 function fillCategorySelects() {
@@ -217,6 +226,68 @@ function generateProductId() {
   return currentProducts().reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
 }
 
+function isProbablyImage(file) {
+  return Boolean(file && typeof file.type === 'string' && file.type.startsWith('image/'));
+}
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Não foi possível carregar a imagem.'));
+    };
+
+    image.src = objectUrl;
+  });
+}
+
+async function fileToOptimizedDataUrl(file) {
+  if (!file) return '';
+
+  if (!isProbablyImage(file)) {
+    return fileToDataUrl(file);
+  }
+
+  try {
+    const image = await loadImageFromFile(file);
+    const width = image.naturalWidth || image.width || 1;
+    const height = image.naturalHeight || image.height || 1;
+    const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(width, height));
+    const targetWidth = Math.max(1, Math.round(width * scale));
+    const targetHeight = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return fileToDataUrl(file);
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    ctx.drawImage(image, 0, 0, targetWidth, targetHeight);
+
+    const webpDataUrl = canvas.toDataURL('image/webp', IMAGE_OUTPUT_QUALITY);
+    if (webpDataUrl.startsWith('data:image/webp')) {
+      return webpDataUrl;
+    }
+
+    return canvas.toDataURL('image/jpeg', IMAGE_OUTPUT_QUALITY);
+  } catch (error) {
+    return fileToDataUrl(file);
+  }
+}
+
 function saveCategory() {
   const id = Number(document.getElementById('category_id').value || 0);
   const nome = document.getElementById('category_nome').value.trim();
@@ -250,7 +321,7 @@ function saveCategory() {
         icone,
         descricao,
         ativo,
-        ordem: ordem || categories[index].ordem,
+        ordem: normalizeOrderValue(ordem, categories[index].ordem),
       };
     }
   } else {
@@ -261,7 +332,7 @@ function saveCategory() {
       icone,
       descricao,
       ativo,
-      ordem: ordem || categories.length + 1,
+      ordem: normalizeOrderValue(ordem, categories.length + 1),
     });
   }
 
@@ -314,7 +385,7 @@ async function saveProduct() {
 
   let imagem = imageUrl;
   if (imageFile) {
-    imagem = await fileToDataUrl(imageFile);
+    imagem = await fileToOptimizedDataUrl(imageFile);
   }
 
   const products = currentProducts();
@@ -329,7 +400,7 @@ async function saveProduct() {
         descricao,
         ingredientes,
         imagem,
-        ordem: ordem || products[index].ordem,
+        ordem: normalizeOrderValue(ordem, products[index].ordem),
         disponivel,
         destaque,
       };
@@ -344,7 +415,7 @@ async function saveProduct() {
       descricao,
       ingredientes,
       imagem,
-      ordem: ordem || products.length + 1,
+      ordem: normalizeOrderValue(ordem, products.length + 1),
       disponivel,
       destaque,
     });
@@ -495,7 +566,7 @@ function bindForms() {
   document.getElementById('product_image_file')?.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    const dataUrl = await fileToDataUrl(file);
+    const dataUrl = await fileToOptimizedDataUrl(file);
     document.getElementById('product_image_url').value = dataUrl;
     renderProductPreview(dataUrl);
   });
@@ -525,4 +596,3 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     renderAll();
   });
 }
-

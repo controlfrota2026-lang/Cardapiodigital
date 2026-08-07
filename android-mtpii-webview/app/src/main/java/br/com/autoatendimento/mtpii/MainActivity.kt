@@ -1,4 +1,4 @@
-package br.com.autoatendimento.mtpii
+package br.com.mharmal.printer
 
 import android.Manifest
 import android.app.PendingIntent
@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -22,6 +23,10 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -36,7 +41,12 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile
     private var currentTransport: PrinterTransport = PrinterTransport.BLUETOOTH
+    @Volatile
+    private var orderWatcherRunning = false
+    @Volatile
+    private var lastSeenOrderId = 0L
     private var pendingUsbPrintJson: String? = null
+    private var orderWatcherThread: Thread? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -67,7 +77,13 @@ class MainActivity : AppCompatActivity() {
             }
 
             pendingUsbPrintJson = null
-            printOnUsbThread(pendingJson, "Pedido enviado para a MTP-II via USB OTG.")
+            printOnUsbThread(pendingJson, "Pedido enviado para a MTP-II via USB OTG.") { result ->
+                if (result.success) {
+                    extractOrderIdFromPayload(pendingJson)?.let { orderId ->
+                        updateOrderStatusInCentral(orderId, "impresso")
+                    }
+                }
+            }
         }
     }
 
@@ -83,9 +99,11 @@ class MainActivity : AppCompatActivity() {
         loadSavedValues()
         bindActions()
         updatePermissionStatus()
+        startOrderWatcher()
     }
 
     override fun onDestroy() {
+        stopOrderWatcher()
         try {
             unregisterReceiver(usbPermissionReceiver)
         } catch (_: Exception) {
@@ -112,7 +130,7 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = true
             allowFileAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            userAgentString = "${userAgentString} AutoAtendimentoMTPii"
+            userAgentString = "${userAgentString} MharmalPrinter"
         }
 
         webView.webChromeClient = WebChromeClient()
@@ -137,6 +155,7 @@ class MainActivity : AppCompatActivity() {
         val savedTransport = prefs.getString(KEY_TRANSPORT, PrinterTransport.BLUETOOTH.name).orEmpty()
         val savedVendor = prefs.getString(KEY_USB_VENDOR, "").orEmpty()
         val savedProduct = prefs.getString(KEY_USB_PRODUCT, "").orEmpty()
+        lastSeenOrderId = prefs.getLong(KEY_LAST_SEEN_ORDER_ID, 0L)
 
         currentTransport = if (savedTransport == PrinterTransport.USB_OTG.name) {
             PrinterTransport.USB_OTG
@@ -244,10 +263,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        Thread {
-            val result = bluetoothPrinter.printTestReceipt()
-            runOnUiThread { updateStatus(result.message) }
-        }.start()
+        printOnBluetoothThread(buildBluetoothTestPayload(), "Impressão de teste enviada para a MTP-II.")
     }
 
     private fun runUsbTest() {
@@ -267,12 +283,23 @@ class MainActivity : AppCompatActivity() {
         printOnUsbThread(buildUsbTestPayload(), "Impressão de teste enviada via USB OTG.")
     }
 
-    private fun printOnUsbThread(json: String, successMessage: String) {
+    private fun printOnBluetoothThread(json: String, successMessage: String, onResult: ((PrintResult) -> Unit)? = null) {
+        Thread {
+            val result = bluetoothPrinter.printReceiptJson(json)
+            runOnUiThread {
+                updateStatus(if (result.success) successMessage else result.message)
+            }
+            onResult?.invoke(result)
+        }.start()
+    }
+
+    private fun printOnUsbThread(json: String, successMessage: String, onResult: ((PrintResult) -> Unit)? = null) {
         Thread {
             val result = usbPrinter.printReceiptJson(json)
             runOnUiThread {
                 updateStatus(if (result.success) successMessage else result.message)
             }
+            onResult?.invoke(result)
         }.start()
     }
 
@@ -297,10 +324,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        Thread {
-            val result = bluetoothPrinter.printReceiptJson(json)
-            runOnUiThread { updateStatus(result.message) }
-        }.start()
+        printOnBluetoothThread(json, "Pedido enviado para a MTP-II.") { result ->
+            if (result.success) {
+                extractOrderIdFromPayload(json)?.let { orderId ->
+                    updateOrderStatusInCentral(orderId, "impresso")
+                }
+            }
+        }
     }
 
     private fun printUsbJob(json: String) {
@@ -317,7 +347,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        printOnUsbThread(json, "Pedido enviado para a MTP-II via USB OTG.")
+        printOnUsbThread(json, "Pedido enviado para a MTP-II via USB OTG.") { result ->
+            if (result.success) {
+                extractOrderIdFromPayload(json)?.let { orderId ->
+                    updateOrderStatusInCentral(orderId, "impresso")
+                }
+            }
+        }
     }
 
     private fun requestUsbPermission(device: UsbDevice) {
@@ -366,6 +402,242 @@ class MainActivity : AppCompatActivity() {
         updateStatus(message)
     }
 
+    private fun startOrderWatcher() {
+        if (orderWatcherRunning) return
+
+        orderWatcherRunning = true
+        updateStatus("Mharmal Printer ativo. Monitorando pedidos novos na central...")
+        orderWatcherThread = Thread {
+            while (orderWatcherRunning && !Thread.currentThread().isInterrupted) {
+                try {
+                    pollCentralForNewOrders()
+                } catch (_: Exception) {
+                    // The bridge keeps running even if a poll fails.
+                }
+
+                try {
+                    Thread.sleep(ORDER_POLL_INTERVAL_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }.apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun stopOrderWatcher() {
+        orderWatcherRunning = false
+        orderWatcherThread?.interrupt()
+        orderWatcherThread = null
+    }
+
+    private fun pollCentralForNewOrders() {
+        val endpoint = buildOrdersEndpoint() ?: return
+        val payload = fetchOrdersPayload(endpoint) ?: return
+        val orders = payload.optJSONArray("pedidos") ?: JSONArray()
+        if (orders.length() == 0) return
+
+        if (lastSeenOrderId <= 0L) {
+            lastSeenOrderId = (0 until orders.length())
+                .mapNotNull { index -> orders.optJSONObject(index)?.optLong("id", 0L) }
+                .maxOrNull()
+                ?: 0L
+            persistLastSeenOrderId()
+            return
+        }
+
+        val newOrders = mutableListOf<JSONObject>()
+        for (index in 0 until orders.length()) {
+            val order = orders.optJSONObject(index) ?: continue
+            val orderId = order.optLong("id", 0L)
+            val status = order.optString("status", "")
+            if (orderId > lastSeenOrderId && status == "recebido") {
+                newOrders.add(order)
+            }
+        }
+
+        if (newOrders.isEmpty()) return
+
+        newOrders.sortBy { it.optLong("id", 0L) }
+        lastSeenOrderId = newOrders.maxOf { it.optLong("id", 0L) }
+        persistLastSeenOrderId()
+        cachePendingOrders(newOrders)
+        printDetectedOrders(newOrders)
+
+        val summary = newOrders.joinToString(", ") { "#${it.optLong("id", 0L)}" }
+        runOnUiThread {
+            updateStatus("Pedido novo detectado: $summary. Aguardando impressão.")
+        }
+    }
+
+    private fun buildOrdersEndpoint(): String? {
+        val baseUrl = normalizeUrl(urlInput.text?.toString().orEmpty())
+        if (baseUrl.isBlank()) return null
+
+        return try {
+            Uri.parse(baseUrl)
+                .buildUpon()
+                .appendPath("api")
+                .appendPath("pedidos")
+                .appendQueryParameter("after_id", lastSeenOrderId.toString())
+                .build()
+                .toString()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchOrdersPayload(endpoint: String): JSONObject? {
+        val connection = try {
+            (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("Accept", "application/json")
+            }
+        } catch (_: Exception) {
+            return null
+        }
+
+        return try {
+            val statusCode = connection.responseCode
+            if (statusCode !in 200..299) return null
+
+            val body = connection.inputStream.bufferedReader().use { reader ->
+                reader.readText()
+            }
+            JSONObject(body)
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun printDetectedOrders(orders: List<JSONObject>) {
+        if (orders.isEmpty()) return
+
+        Thread {
+            for (order in orders) {
+                val orderId = order.optLong("id", 0L)
+                val payload = order.toString()
+
+                val result = when (selectedTransport()) {
+                    PrinterTransport.BLUETOOTH -> bluetoothPrinter.printReceiptJson(payload)
+                    PrinterTransport.USB_OTG -> printDetectedUsbOrder(payload, orderId)
+                }
+
+                if (!result.success) {
+                    runOnUiThread {
+                        updateStatus("Falha ao imprimir pedido #$orderId: ${result.message}")
+                    }
+                    break
+                }
+
+                val statusUpdated = updateOrderStatusInCentral(orderId, "impresso")
+                runOnUiThread {
+                    updateStatus(
+                        if (statusUpdated) {
+                            "Pedido #$orderId impresso e marcado como impresso."
+                        } else {
+                            "Pedido #$orderId impresso, mas não consegui atualizar o status na central."
+                        }
+                    )
+                }
+            }
+        }.start()
+    }
+
+    private fun printDetectedUsbOrder(payload: String, orderId: Long): PrintResult {
+        val device = usbPrinter.findTargetDevice()
+            ?: return PrintResult(false, "Nenhuma impressora USB OTG compatível foi encontrada.")
+
+        if (!usbPrinter.hasPermission(device)) {
+            pendingUsbPrintJson = payload
+            requestUsbPermission(device)
+            runOnUiThread {
+                updateStatus("Autorize o USB OTG para imprimir o pedido #$orderId.")
+            }
+            return PrintResult(false, "Permissão USB pendente.")
+        }
+
+        return usbPrinter.printReceiptJson(payload)
+    }
+
+    private fun updateOrderStatusInCentral(orderId: Long, status: String): Boolean {
+        val endpoint = buildOrdersEndpoint() ?: return false
+
+        val connection = try {
+            (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 5000
+                readTimeout = 5000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+            }
+        } catch (_: Exception) {
+            return false
+        }
+
+        return try {
+            val body = """
+                {
+                  "id": $orderId,
+                  "status": "${status.replace("\"", "\\\"")}"
+                }
+            """.trimIndent()
+            connection.outputStream.use { output ->
+                output.write(body.toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+
+            val code = connection.responseCode
+            code in 200..299
+        } catch (_: Exception) {
+            false
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun cachePendingOrders(orders: List<JSONObject>) {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val existing = readPendingOrders(prefs)
+        existing.addAll(orders.map { it.toString() })
+        prefs.edit()
+            .putString(KEY_PENDING_ORDERS, JSONArray(existing).toString())
+            .apply()
+    }
+
+    private fun readPendingOrders(prefs: android.content.SharedPreferences): MutableList<String> {
+        val raw = prefs.getString(KEY_PENDING_ORDERS, "[]").orEmpty()
+        val queue = mutableListOf<String>()
+
+        try {
+            val array = JSONArray(raw)
+            for (index in 0 until array.length()) {
+                val item = array.optString(index)
+                if (item.isNotBlank()) {
+                    queue.add(item)
+                }
+            }
+        } catch (_: Exception) {
+            return queue
+        }
+
+        return queue
+    }
+
+    private fun persistLastSeenOrderId() {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_LAST_SEEN_ORDER_ID, lastSeenOrderId)
+            .apply()
+    }
+
     private fun selectedTransport(): PrinterTransport {
         return currentTransport
     }
@@ -396,6 +668,20 @@ class MainActivity : AppCompatActivity() {
         """.trimIndent()
     }
 
+    private fun buildBluetoothTestPayload(): String {
+        return buildUsbTestPayload()
+    }
+
+    private fun extractOrderIdFromPayload(json: String): Long? {
+        return try {
+            val payload = JSONObject(json)
+            val rawId = payload.opt("orderId") ?: payload.opt("id") ?: return null
+            rawId.toString().trim().toLongOrNull()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun updateStatus(message: String) {
         statusView.text = message
     }
@@ -414,7 +700,10 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_USB_VENDOR = "usb_vendor_id"
         private const val KEY_USB_PRODUCT = "usb_product_id"
         private const val KEY_TRANSPORT = "printer_transport"
+        private const val KEY_LAST_SEEN_ORDER_ID = "last_seen_order_id"
+        private const val KEY_PENDING_ORDERS = "pending_orders_json"
         private const val DEFAULT_URL = "https://seu-projeto.pages.dev/"
-        private const val ACTION_USB_PERMISSION = "br.com.autoatendimento.mtpii.USB_PERMISSION"
+        private const val ACTION_USB_PERMISSION = "br.com.mharmal.printer.USB_PERMISSION"
+        private const val ORDER_POLL_INTERVAL_MS = 15000L
     }
 }

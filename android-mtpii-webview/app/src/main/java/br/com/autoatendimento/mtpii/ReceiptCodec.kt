@@ -1,4 +1,4 @@
-package br.com.autoatendimento.mtpii
+package br.com.mharmal.printer
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -8,18 +8,24 @@ import java.text.Normalizer
 object ReceiptCodec {
     fun parsePayload(json: String): ReceiptPayload {
         val raw = JSONObject(json)
-        val items = raw.optJSONArray("items").toReceiptItems()
-        val address = raw.optJSONObject("address").toStringMap()
+        val items = (raw.optJSONArray("items") ?: raw.optJSONArray("itens")).toReceiptItems()
+        val address = raw.optJSONObject("address")?.toStringMap() ?: linkedMapOf(
+            "rua" to raw.optString("rua", ""),
+            "numero" to raw.optString("numero", ""),
+            "bairro" to raw.optString("bairro", ""),
+            "complemento" to raw.optString("complemento", ""),
+            "referencia" to raw.optString("referencia", ""),
+        )
 
         return ReceiptPayload(
-            orderId = raw.opt("orderId")?.toString().orEmpty(),
-            customer = raw.optString("customer", "Cliente"),
-            payment = raw.optString("payment", ""),
-            changeFor = if (raw.isNull("changeFor")) null else raw.optDouble("changeFor"),
-            deliveryType = raw.optString("deliveryType", "delivery"),
+            orderId = raw.opt("orderId")?.toString().orEmpty().ifBlank { raw.opt("id")?.toString().orEmpty() },
+            customer = raw.optStringFirst("customer", "nome_cliente", fallback = "Cliente"),
+            payment = raw.optStringFirst("payment", "forma_pagamento", fallback = ""),
+            changeFor = raw.optNumberFirst("changeFor", "troco_para"),
+            deliveryType = raw.optStringFirst("deliveryType", "tipo_entrega", fallback = "delivery"),
             mesa = raw.opt("mesa")?.toString().orEmpty(),
-            observations = raw.optString("observations", ""),
-            locationUrl = raw.optString("locationUrl", ""),
+            observations = raw.optStringFirst("observations", "observacoes", fallback = ""),
+            locationUrl = raw.optStringFirst("locationUrl", "localizacao_url", fallback = ""),
             total = raw.optDouble("total", 0.0),
             address = address,
             items = items,
@@ -99,6 +105,28 @@ object ReceiptCodec {
             )
         }
         return result
+    }
+
+    private fun JSONObject.optStringFirst(vararg keys: String, fallback: String = ""): String {
+        for (key in keys) {
+            val value = optString(key, "").trim()
+            if (value.isNotBlank()) {
+                return value
+            }
+        }
+        return fallback
+    }
+
+    private fun JSONObject.optNumberFirst(vararg keys: String): Double? {
+        for (key in keys) {
+            if (isNull(key)) continue
+            val rawValue = opt(key) ?: continue
+            when (rawValue) {
+                is Number -> return rawValue.toDouble()
+                is String -> rawValue.trim().replace(',', '.').toDoubleOrNull()?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun JSONObject?.toStringMap(): Map<String, String> {

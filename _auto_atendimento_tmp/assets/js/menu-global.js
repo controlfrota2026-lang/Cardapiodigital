@@ -88,9 +88,8 @@
             <div style="font-family:'Fredoka',sans-serif;font-size:22px;font-weight:700;line-height:1.1;">Acompanhe seu pedido</div>
             <div style="font-size:13px;opacity:.92;line-height:1.5;margin-top:6px;">Veja o andamento do pedido e o painel de preparo da cozinha sem sair do cardápio.</div>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+          <div style="display:grid;grid-template-columns:1fr;gap:10px;">
             <a href="${lastOrderLink}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#fff;color:var(--red);border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;">📦 Rastrear pedido</a>
-            <a href="./cozinha/index.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;">👨‍🍳 Ver cozinha</a>
           </div>
         </div>
       </section>

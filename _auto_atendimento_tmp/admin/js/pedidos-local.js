@@ -56,6 +56,7 @@ function updateStats() {
 function statusBadge(status) {
   const labels = {
     recebido: 'Recebido',
+    impresso: 'Impresso',
     em_preparo: 'Em preparo',
     pronto: 'Pronto',
     entregue: 'Entregue',
@@ -71,6 +72,7 @@ function updateDetailStatus(order) {
 
   const labels = {
     recebido: 'Recebido',
+    impresso: 'Impresso',
     em_preparo: 'Em preparo',
     pronto: 'Pronto',
     entregue: 'Entregue',

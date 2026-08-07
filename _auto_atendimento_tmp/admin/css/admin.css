@@ -514,6 +514,7 @@ table tr:hover td { background: #FAF9F7; }
 }
 
 .status-recebido      { background: #E3F0FF; color: #1A6BB5; }
+.status-impresso      { background: #E8F5E9; color: #2E7D32; }
 .status-em_preparo    { background: #FFF3E0; color: #E8891D; }
 .status-saiu_entrega  { background: var(--blue-bg); color: var(--blue); }
 .status-entregue      { background: var(--green-bg); color: var(--green); }

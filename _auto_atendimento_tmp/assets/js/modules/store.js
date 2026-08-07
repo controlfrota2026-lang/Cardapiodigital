@@ -1,5 +1,5 @@
 import { DEFAULT_CATEGORIES, DEFAULT_PRODUCTS, DEFAULT_SETTINGS } from './seed-data.js';
-import { readStorage, writeStorage, fetchRemoteOrders, pushRemoteOrders } from './storage.js';
+import { readStorage, writeStorage, fetchRemoteOrders, pushRemoteOrders, pushRemoteOrder } from './storage.js';
 
 const KEYS = {
   settings: 'settings',
@@ -44,6 +44,39 @@ function normalizeProduct(product, index = 0) {
   };
 }
 
+function isLegacyDemoCatalog(categories = [], products = []) {
+  if (!Array.isArray(categories) || !Array.isArray(products)) {
+    return false;
+  }
+
+  const legacyCategorySlugs = ['lanches', 'bebidas', 'sobremesas'];
+  const currentCategorySlugs = categories.map((category) => String(category.slug || '').trim()).sort();
+
+  if (categories.length !== 3 || currentCategorySlugs.join('|') !== legacyCategorySlugs.join('|')) {
+    return false;
+  }
+
+  const legacyProductNames = new Set([
+    'Misto Quente',
+    'Bauru',
+    'Bauru Especial',
+    'Refrigerante Lata',
+    'Pudim',
+  ]);
+
+  return products.length === 5 && products.every((product) => legacyProductNames.has(String(product.nome || '').trim()));
+}
+
+function isLegacyDemoSettings(settings = {}) {
+  const siteNome = String(settings.site_nome || '').trim();
+  const siteWhatsapp = String(settings.site_whatsapp || '').trim();
+  const siteTel = String(settings.site_tel || '').trim();
+
+  return siteNome === 'Auto Atendimento'
+    || siteWhatsapp === '5562992644522'
+    || siteTel === '(62) 9 9264-4522';
+}
+
 function ensureArray(key, fallback, normalizer) {
   const stored = readStorage(KEYS[key] || key, null);
   if (Array.isArray(stored)) {
@@ -54,9 +87,15 @@ function ensureArray(key, fallback, normalizer) {
 }
 
 export function initStore() {
-  if (!readStorage(KEYS.settings, null)) writeStorage(KEYS.settings, clone(DEFAULT_SETTINGS));
-  if (!readStorage(KEYS.categories, null)) writeStorage(KEYS.categories, clone(DEFAULT_CATEGORIES));
-  if (!readStorage(KEYS.products, null)) writeStorage(KEYS.products, clone(DEFAULT_PRODUCTS));
+  const storedSettings = readStorage(KEYS.settings, null);
+  const storedCategories = readStorage(KEYS.categories, null);
+  const storedProducts = readStorage(KEYS.products, null);
+
+  if (!storedSettings || isLegacyDemoSettings(storedSettings)) writeStorage(KEYS.settings, clone(DEFAULT_SETTINGS));
+  if (!storedCategories || !storedProducts || isLegacyDemoCatalog(storedCategories, storedProducts)) {
+    writeStorage(KEYS.categories, clone(DEFAULT_CATEGORIES));
+    writeStorage(KEYS.products, clone(DEFAULT_PRODUCTS));
+  }
   if (!readStorage(KEYS.orders, null)) writeStorage(KEYS.orders, []);
   if (!readStorage(KEYS.ui, null)) {
     writeStorage(KEYS.ui, {
@@ -146,6 +185,7 @@ export function saveOrder(order) {
   const orders = getOrders();
   orders.unshift(order);
   saveOrders(orders);
+  void pushRemoteOrder(order);
   return order;
 }
 
