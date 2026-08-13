@@ -29,13 +29,6 @@
     return candidates.find((bridge) => bridge && typeof bridge === 'object') || null;
   }
 
-  function getLocalBridgeUrl() {
-    const globalUrl = typeof window.AUTO_ATENDIMENTO_PRINT_BRIDGE_URL === 'string'
-      ? window.AUTO_ATENDIMENTO_PRINT_BRIDGE_URL.trim()
-      : '';
-    return globalUrl || 'http://127.0.0.1:8765/print';
-  }
-
   function callBridgeMethod(bridge, methodNames, payload) {
     if (!bridge) return false;
 
@@ -66,6 +59,73 @@
     });
   }
 
+  function normalizePayload(data = {}) {
+    const rawItems = Array.isArray(data.items)
+      ? data.items
+      : Array.isArray(data.itens)
+        ? data.itens
+        : [];
+    const items = normalizeItems(rawItems);
+    const addressSource = data.address && typeof data.address === 'object'
+      ? data.address
+      : {
+        rua: data.rua || '',
+        numero: data.numero || '',
+        bairro: data.bairro || '',
+        complemento: data.complemento || '',
+        referencia: data.referencia || '',
+      };
+    const address = {
+      rua: String(addressSource.rua || ''),
+      numero: String(addressSource.numero || ''),
+      bairro: String(addressSource.bairro || ''),
+      complemento: String(addressSource.complemento || ''),
+      referencia: String(addressSource.referencia || ''),
+    };
+    const customer = String(data.customer || data.nome_cliente || 'Cliente');
+    const payment = String(data.payment || data.forma_pagamento || '');
+    const changeForRaw = data.changeFor ?? data.troco_para ?? null;
+    const changeFor = Number(changeForRaw) || null;
+    const deliveryType = String(data.deliveryType || data.tipo_entrega || 'delivery');
+    const orderId = data.orderId ?? data.id ?? null;
+    const locationUrl = String(data.locationUrl || data.localizacao_url || '');
+    const observations = String(data.observations || data.observacoes || '');
+    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
+
+    return {
+      app: {
+        name: String(data.app?.name || 'Auto Atendimento'),
+        platform: String(data.app?.platform || 'web'),
+      },
+      orderId,
+      id: orderId,
+      customer,
+      nome_cliente: customer,
+      payment,
+      forma_pagamento: payment,
+      changeFor,
+      troco_para: changeFor,
+      deliveryType,
+      tipo_entrega: deliveryType,
+      mesa: data.mesa ?? null,
+      address,
+      rua: address.rua,
+      numero: address.numero,
+      bairro: address.bairro,
+      complemento: address.complemento,
+      referencia: address.referencia,
+      observations,
+      observacoes: observations,
+      locationUrl,
+      localizacao_url: locationUrl,
+      total,
+      items,
+      itens: items,
+      receiptText: String(data.receiptText || ''),
+      timestamp: String(data.timestamp || new Date().toISOString()),
+    };
+  }
+
   function buildLines(items = []) {
     return items.map((item) => `
       <div class="line">
@@ -78,68 +138,46 @@
 
   function buildReceiptText(data = {}) {
     const settings = data.settings || {};
-    const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
-    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
+    const payload = normalizePayload(data);
     const title = settings.site_nome || 'Auto Atendimento';
-    const deliveryLabel = data.deliveryType === 'retirada' ? 'Retirada no local' : 'Delivery';
-    const payment = data.payment || '';
-    const troco = data.changeFor ? `Troco para: ${formatMoney(data.changeFor)}` : '';
-    const mesa = data.mesa ? `Mesa ${data.mesa}` : '';
-    const address = data.address || {};
+    const deliveryLabel = payload.deliveryType === 'retirada' ? 'Retirada no local' : 'Delivery';
+    const troco = payload.changeFor ? `Troco para: ${formatMoney(payload.changeFor)}` : '';
+    const mesa = payload.mesa ? `Mesa ${payload.mesa}` : '';
 
     const lines = [
       title,
-      'Comanda térmica',
+      'Comanda termica',
       mesa,
-      `Cliente: ${data.customer || 'Cliente'}`,
-      `Pagamento: ${payment}`,
+      `Cliente: ${payload.customer || 'Cliente'}`,
+      `Pagamento: ${payload.payment || ''}`,
       `Entrega: ${deliveryLabel}`,
       troco,
-      data.observations ? `Observações: ${data.observations}` : '',
-      address.rua || address.bairro || address.referencia ? 'Endereço' : '',
-      address.rua ? `${address.rua}${address.numero ? `, ${address.numero}` : ''}` : '',
-      address.bairro || '',
-      address.complemento || '',
-      address.referencia || '',
+      payload.observations ? `Observacoes: ${payload.observations}` : '',
+      payload.address.rua || payload.address.bairro || payload.address.referencia ? 'Endereco' : '',
+      payload.address.rua ? `${payload.address.rua}${payload.address.numero ? `, ${payload.address.numero}` : ''}` : '',
+      payload.address.bairro || '',
+      payload.address.complemento || '',
+      payload.address.referencia || '',
       'Itens',
-      ...items.map((item) => `${item.nome} x${item.quantidade} - ${formatMoney(item.subtotal)}`),
-      `Total: ${formatMoney(total)}`,
-      data.orderId ? `Pedido #${data.orderId}` : '',
-      data.locationUrl ? `Localização: ${data.locationUrl}` : '',
+      ...payload.items.map((item) => `${item.nome} x${item.quantidade} - ${formatMoney(item.subtotal)}`),
+      `Total: ${formatMoney(payload.total)}`,
+      payload.orderId ? `Pedido #${payload.orderId}` : '',
+      payload.locationUrl ? `Localizacao: ${payload.locationUrl}` : '',
     ];
 
     return lines.filter(Boolean).join('\n');
   }
 
   function buildAndroidPayload(data = {}) {
-    const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
-    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
-    const address = data.address || {};
+    const payload = normalizePayload(data);
 
     return {
+      ...payload,
       app: {
-        name: 'Auto Atendimento',
+        ...payload.app,
         platform: 'android-webview',
       },
-      orderId: data.orderId || null,
-      customer: data.customer || 'Cliente',
-      payment: data.payment || '',
-      changeFor: Number(data.changeFor) || null,
-      deliveryType: data.deliveryType || 'delivery',
-      mesa: data.mesa || null,
-      address: {
-        rua: address.rua || '',
-        numero: address.numero || '',
-        bairro: address.bairro || '',
-        complemento: address.complemento || '',
-        referencia: address.referencia || '',
-      },
-      observations: data.observations || '',
-      locationUrl: data.locationUrl || '',
-      total,
-      items,
-      receiptText: buildReceiptText({ ...data, items, total }),
-      timestamp: new Date().toISOString(),
+      receiptText: payload.receiptText || buildReceiptText(payload),
     };
   }
 
@@ -151,30 +189,13 @@
     return callBridgeMethod(bridge, ['printReceipt', 'printThermalReceipt', 'imprimirComanda', 'printOrder', 'sendPrintJob'], payload);
   }
 
-  function printViaLocalBridge(data = {}) {
-    const payload = buildAndroidPayload(data);
-    try {
-      const request = new XMLHttpRequest();
-      request.open('POST', getLocalBridgeUrl(), false);
-      request.setRequestHeader('Content-Type', 'application/json; charset=utf-8');
-      request.setRequestHeader('Accept', 'application/json');
-      request.send(JSON.stringify(payload));
-      return request.status >= 200 && request.status < 300;
-    } catch (error) {
-      return false;
-    }
-  }
-
   function buildThermalReceipt(data = {}) {
     const settings = data.settings || {};
-    const items = normalizeItems(Array.isArray(data.items) ? data.items : []);
-    const total = Number(data.total) || items.reduce((sum, item) => sum + item.subtotal, 0);
+    const payload = normalizePayload(data);
     const title = settings.site_nome || 'Auto Atendimento';
-    const address = data.address || {};
-    const deliveryLabel = data.deliveryType === 'retirada' ? 'Retirada no local' : 'Delivery';
-    const payment = data.payment || '';
-    const troco = data.changeFor ? `Troco para: ${formatMoney(data.changeFor)}` : '';
-    const mesa = data.mesa ? `Mesa ${data.mesa}` : '';
+    const deliveryLabel = payload.deliveryType === 'retirada' ? 'Retirada no local' : 'Delivery';
+    const troco = payload.changeFor ? `Troco para: ${formatMoney(payload.changeFor)}` : '';
+    const mesa = payload.mesa ? `Mesa ${payload.mesa}` : '';
 
     return `
       <html>
@@ -201,34 +222,34 @@
         <body>
           <div class="sheet">
             <div class="title">${escapeHtml(title)}</div>
-            <div class="sub">Comanda térmica</div>
+            <div class="sub">Comanda termica</div>
             <div class="meta">
               ${mesa ? `<div>${escapeHtml(mesa)}</div>` : ''}
-              <div>Cliente: ${escapeHtml(data.customer || 'Cliente')}</div>
-              <div>Pagamento: ${escapeHtml(payment)}</div>
+              <div>Cliente: ${escapeHtml(payload.customer || 'Cliente')}</div>
+              <div>Pagamento: ${escapeHtml(payload.payment || '')}</div>
               <div>Entrega: ${escapeHtml(deliveryLabel)}</div>
               ${troco ? `<div>${escapeHtml(troco)}</div>` : ''}
             </div>
-            ${data.observations ? `<div class="meta"><strong>Observações:</strong> ${escapeHtml(data.observations)}</div>` : ''}
-            ${address && (address.rua || address.bairro || address.referencia) ? `
+            ${payload.observations ? `<div class="meta"><strong>Observacoes:</strong> ${escapeHtml(payload.observations)}</div>` : ''}
+            ${payload.address && (payload.address.rua || payload.address.bairro || payload.address.referencia) ? `
               <div class="meta address">
-                <strong>Endereço</strong><br>
-                ${address.rua ? `${escapeHtml(address.rua)}${address.numero ? `, ${escapeHtml(address.numero)}` : ''}<br>` : ''}
-                ${address.bairro ? `${escapeHtml(address.bairro)}<br>` : ''}
-                ${address.complemento ? `${escapeHtml(address.complemento)}<br>` : ''}
-                ${address.referencia ? `${escapeHtml(address.referencia)}<br>` : ''}
+                <strong>Endereco</strong><br>
+                ${payload.address.rua ? `${escapeHtml(payload.address.rua)}${payload.address.numero ? `, ${escapeHtml(payload.address.numero)}` : ''}<br>` : ''}
+                ${payload.address.bairro ? `${escapeHtml(payload.address.bairro)}<br>` : ''}
+                ${payload.address.complemento ? `${escapeHtml(payload.address.complemento)}<br>` : ''}
+                ${payload.address.referencia ? `${escapeHtml(payload.address.referencia)}<br>` : ''}
               </div>
             ` : ''}
             <div class="divider"></div>
-            ${buildLines(items)}
+            ${buildLines(payload.items)}
             <div class="divider"></div>
             <div class="total">
               <span>Total</span>
-              <span>${formatMoney(total)}</span>
+              <span>${formatMoney(payload.total)}</span>
             </div>
             <div class="footer">
-              ${data.orderId ? `<div>Pedido #${escapeHtml(data.orderId)}</div>` : ''}
-              ${data.locationUrl ? `<div>Localização: ${escapeHtml(data.locationUrl)}</div>` : ''}
+              ${payload.orderId ? `<div>Pedido #${escapeHtml(payload.orderId)}</div>` : ''}
+              ${payload.locationUrl ? `<div>Localizacao: ${escapeHtml(payload.locationUrl)}</div>` : ''}
             </div>
           </div>
         </body>
@@ -241,10 +262,6 @@
   }
 
   function printThermalReceipt(data = {}, options = {}) {
-    if (!options.forceBrowser && printViaLocalBridge(data)) {
-      return true;
-    }
-
     if (!options.forceBrowser && printViaAndroidBridge(data)) {
       return true;
     }
@@ -252,7 +269,7 @@
     const html = buildThermalReceipt(data);
     const win = window.open('', '_blank', 'noopener,noreferrer,width=420,height=720');
     if (!win) {
-      alert('O navegador bloqueou a janela de impressão.');
+      alert('O navegador bloqueou a janela de impressao.');
       return false;
     }
     win.document.open();

@@ -128,6 +128,7 @@ body {
 }
 
 .kitchen-col-header.novo    { background: var(--blue-bg); color: var(--blue); }
+.kitchen-col-header.impresso { background: var(--purple-bg); color: var(--purple); }
 .kitchen-col-header.preparo { background: var(--orange-bg); color: var(--orange); }
 .kitchen-col-header.pronto  { background: var(--green-bg); color: var(--green); }
 
@@ -160,6 +161,7 @@ body {
 }
 
 .order-card.novo    { border-left-color: var(--blue); }
+.order-card.impresso { border-left-color: var(--purple); }
 .order-card.preparo { border-left-color: var(--orange); }
 .order-card.pronto  { border-left-color: var(--green); }
 

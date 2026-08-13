@@ -60,6 +60,17 @@ async function readBody(request) {
   }
 }
 
+function readAfterId(request) {
+  try {
+    const url = new URL(request.url);
+    const raw = url.searchParams.get('after_id');
+    const id = Number(raw);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 function buildOrder(payload = {}) {
   const now = new Date().toISOString();
   return {
@@ -70,6 +81,32 @@ function buildOrder(payload = {}) {
     status_history: [{ status: 'recebido', at: now }],
     ...payload,
   };
+}
+
+function normalizeOrderId(value) {
+  const id = Number(value);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function mergeOrderUpdate(order, patch = {}) {
+  const next = {
+    ...order,
+    ...patch,
+  };
+
+  const previousStatus = String(order.status || '');
+  const nextStatus = String(patch.status || order.status || '');
+
+  if (nextStatus && nextStatus !== previousStatus) {
+    const now = new Date().toISOString();
+    const history = Array.isArray(order.status_history) ? [...order.status_history] : [];
+    history.push({ status: nextStatus, at: now });
+    next.status_history = history;
+    next.updated_at = now;
+  }
+
+  next.id = order.id;
+  return next;
 }
 
 export async function onRequest(context) {
@@ -83,7 +120,10 @@ export async function onRequest(context) {
   const method = (request.method || 'GET').toUpperCase();
 
   if (method === 'GET') {
-    return json({ pedidos: await readOrders(db) });
+    const afterId = readAfterId(request);
+    const pedidos = await readOrders(db);
+    const filtered = afterId ? pedidos.filter((pedido) => Number(pedido.id) > afterId) : pedidos;
+    return json({ pedidos: filtered, orders: filtered });
   }
 
   const body = await readBody(request);
@@ -98,6 +138,27 @@ export async function onRequest(context) {
     pedidos.unshift(pedido);
     await writeOrders(db, pedidos);
     return json({ pedido, pedidos }, 201);
+  }
+
+  if (method === 'PATCH') {
+    const dados = body && typeof body === 'object' ? body : {};
+    const id = normalizeOrderId(dados.id);
+
+    if (!id) {
+      return json({ error: 'Informe um id de pedido válido.' }, 400);
+    }
+
+    const pedidos = await readOrders(db);
+    const index = pedidos.findIndex((pedido) => normalizeOrderId(pedido.id) === id);
+
+    if (index === -1) {
+      return json({ error: 'Pedido não encontrado.' }, 404);
+    }
+
+    const nextOrder = mergeOrderUpdate(pedidos[index], dados);
+    pedidos[index] = nextOrder;
+    await writeOrders(db, pedidos);
+    return json({ pedido: nextOrder, pedidos });
   }
 
   if (method === 'PUT') {

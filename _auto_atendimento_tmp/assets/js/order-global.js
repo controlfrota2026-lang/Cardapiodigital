@@ -100,18 +100,47 @@
     observations = '',
     total = 0,
   } = {}) {
+    const items = buildOrderItems(cart);
+    const addressPayload = {
+      rua: address?.rua || '',
+      numero: address?.numero || '',
+      bairro: address?.bairro || '',
+      complemento: address?.complemento || '',
+      referencia: address?.referencia || '',
+    };
+
     return {
+      app: {
+        name: 'Auto Atendimento',
+        platform: 'web',
+      },
       settings,
       customer,
+      nome_cliente: customer,
       payment,
+      forma_pagamento: payment,
       changeFor,
+      troco_para: changeFor,
       deliveryType,
+      tipo_entrega: deliveryType,
       mesa,
-      address,
+      address: addressPayload,
+      rua: addressPayload.rua,
+      numero: addressPayload.numero,
+      bairro: addressPayload.bairro,
+      complemento: addressPayload.complemento,
+      referencia: addressPayload.referencia,
       locationUrl,
+      localizacao_url: locationUrl,
       observations,
-      items: buildOrderItems(cart),
+      observacoes: observations,
+      items,
+      itens: items,
       total,
+      orderId: null,
+      id: null,
+      receiptText: '',
+      timestamp: new Date().toISOString(),
     };
   }
 

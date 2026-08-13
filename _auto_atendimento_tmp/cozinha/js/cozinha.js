@@ -52,20 +52,24 @@ function renderizarPedidos() {
   const orders = getOrders().filter((order) => order.status !== 'finalizado');
   const colunas = {
     recebido: document.getElementById('col-novo'),
+    impresso: document.getElementById('col-impresso'),
     em_preparo: document.getElementById('col-preparo'),
     pronto: document.getElementById('col-pronto'),
   };
 
   const counts = {
     recebido: orders.filter((p) => p.status === 'recebido').length,
+    impresso: orders.filter((p) => p.status === 'impresso').length,
     em_preparo: orders.filter((p) => p.status === 'em_preparo').length,
     pronto: orders.filter((p) => p.status === 'pronto').length,
   };
 
   const novoCount = document.querySelector('.kitchen-col-header.novo .count');
+  const impressoCount = document.querySelector('.kitchen-col-header.impresso .count');
   const preparoCount = document.querySelector('.kitchen-col-header.preparo .count');
   const prontoCount = document.querySelector('.kitchen-col-header.pronto .count');
   if (novoCount) novoCount.textContent = counts.recebido;
+  if (impressoCount) impressoCount.textContent = counts.impresso;
   if (preparoCount) preparoCount.textContent = counts.em_preparo;
   if (prontoCount) prontoCount.textContent = counts.pronto;
 
@@ -84,7 +88,7 @@ function criarCard(pedido) {
   const obs = pedido.observacoes ? `<div class="order-card-obs">📝 ${escapeHtml(pedido.observacoes)}</div>` : '';
 
   let botoes = '';
-  if (pedido.status === 'recebido') {
+  if (pedido.status === 'recebido' || pedido.status === 'impresso') {
     botoes = `<button class="btn-status btn-preparo" onclick="alterarStatus(${pedido.id},'em_preparo')">👨‍🍳 Iniciar Preparo</button>`;
   } else if (pedido.status === 'em_preparo') {
     botoes = `<button class="btn-status btn-pronto" onclick="alterarStatus(${pedido.id},'pronto')">✅ Marcar Pronto</button>`;
@@ -93,7 +97,7 @@ function criarCard(pedido) {
   }
 
   return `
-    <div class="order-card ${pedido.status === 'recebido' ? 'novo' : pedido.status === 'em_preparo' ? 'preparo' : 'pronto'}">
+    <div class="order-card ${pedido.status === 'recebido' ? 'novo' : pedido.status === 'impresso' ? 'impresso' : pedido.status === 'em_preparo' ? 'preparo' : 'pronto'}">
       <div class="order-card-header">
         <span class="order-card-id">#${pedido.id}</span>
         <span class="order-card-time">⏱ ${tempo}</span>

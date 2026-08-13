@@ -70,20 +70,8 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            val pendingJson = pendingUsbPrintJson
-            if (pendingJson.isNullOrBlank()) {
-                updateStatus("Permissão USB concedida.")
-                return
-            }
-
-            pendingUsbPrintJson = null
-            printOnUsbThread(pendingJson, "Pedido enviado para a MTP-II via USB OTG.") { result ->
-                if (result.success) {
-                    extractOrderIdFromPayload(pendingJson)?.let { orderId ->
-                        updateOrderStatusInCentral(orderId, "impresso")
-                    }
-                }
-            }
+            updateStatus("Permissão USB concedida.")
+            processPendingUsbQueue()
         }
     }
 
@@ -341,7 +329,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (!usbPrinter.hasPermission(device)) {
-            pendingUsbPrintJson = json
+            enqueuePendingUsbJob(json)
             requestUsbPermission(device)
             updateStatus("Autorize o USB OTG para imprimir o pedido.")
             return
@@ -382,6 +370,7 @@ class MainActivity : AppCompatActivity() {
         if (currentTransport == PrinterTransport.USB_OTG) {
             val current = statusView.text?.toString().orEmpty()
             updateStatus(current.ifBlank { "Modo USB OTG pronto." })
+            processPendingUsbQueue()
             return
         }
 
@@ -531,12 +520,15 @@ class MainActivity : AppCompatActivity() {
 
                 if (!result.success) {
                     runOnUiThread {
-                        updateStatus("Falha ao imprimir pedido #$orderId: ${result.message}")
+                        updateStatus("Falha ao imprimir pedido #$orderId: ${result.message}. O pedido permanece como recebido na central.")
                     }
                     break
                 }
 
                 val statusUpdated = updateOrderStatusInCentral(orderId, "impresso")
+                if (statusUpdated) {
+                    removePendingUsbJob(payload)
+                }
                 runOnUiThread {
                     updateStatus(
                         if (statusUpdated) {
@@ -555,7 +547,7 @@ class MainActivity : AppCompatActivity() {
             ?: return PrintResult(false, "Nenhuma impressora USB OTG compatível foi encontrada.")
 
         if (!usbPrinter.hasPermission(device)) {
-            pendingUsbPrintJson = payload
+            enqueuePendingUsbJob(payload)
             requestUsbPermission(device)
             runOnUiThread {
                 updateStatus("Autorize o USB OTG para imprimir o pedido #$orderId.")
@@ -610,6 +602,76 @@ class MainActivity : AppCompatActivity() {
         prefs.edit()
             .putString(KEY_PENDING_ORDERS, JSONArray(existing).toString())
             .apply()
+    }
+
+    private fun persistPendingUsbQueue(queue: List<String>) {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        prefs.edit()
+            .putString(KEY_PENDING_ORDERS, JSONArray(queue).toString())
+            .apply()
+    }
+
+    private fun enqueuePendingUsbJob(payload: String) {
+        val queue = readPendingOrders(getSharedPreferences(PREFS_NAME, MODE_PRIVATE))
+        if (!queue.contains(payload)) {
+            queue.add(payload)
+        }
+        persistPendingUsbQueue(queue)
+        pendingUsbPrintJson = queue.firstOrNull()
+    }
+
+    private fun removePendingUsbJob(payload: String) {
+        val queue = readPendingOrders(getSharedPreferences(PREFS_NAME, MODE_PRIVATE))
+        if (queue.remove(payload)) {
+            persistPendingUsbQueue(queue)
+        }
+        pendingUsbPrintJson = queue.firstOrNull()
+    }
+
+    private fun processPendingUsbQueue() {
+        if (currentTransport != PrinterTransport.USB_OTG) return
+
+        val device = usbPrinter.findTargetDevice() ?: return
+        if (!usbPrinter.hasPermission(device)) return
+
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val queue = readPendingOrders(prefs)
+        if (queue.isEmpty()) {
+            pendingUsbPrintJson = null
+            return
+        }
+
+        Thread {
+            val remaining = queue.toMutableList()
+            while (remaining.isNotEmpty()) {
+                val payload = remaining.first()
+                val result = usbPrinter.printReceiptJson(payload)
+                if (!result.success) {
+                    pendingUsbPrintJson = payload
+                    runOnUiThread {
+                        updateStatus("Fila pendente: ${result.message}")
+                    }
+                    break
+                }
+
+                val orderId = extractOrderIdFromPayload(payload)
+                if (orderId != null) {
+                    val statusUpdated = updateOrderStatusInCentral(orderId, "impresso")
+                    if (!statusUpdated) {
+                        pendingUsbPrintJson = payload
+                        runOnUiThread {
+                            updateStatus("Pedido #$orderId impresso, mas não consegui atualizar o status na central.")
+                        }
+                        break
+                    }
+                }
+
+                remaining.removeAt(0)
+            }
+
+            persistPendingUsbQueue(remaining)
+            pendingUsbPrintJson = remaining.firstOrNull()
+        }.start()
     }
 
     private fun readPendingOrders(prefs: android.content.SharedPreferences): MutableList<String> {

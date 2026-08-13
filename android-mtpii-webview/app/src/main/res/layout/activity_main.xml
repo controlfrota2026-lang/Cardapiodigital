@@ -128,20 +128,6 @@
                 android:text="@string/test_print" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnDemoScreen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/demo_screen" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/demo_screen_desc"
-            android:textSize="12sp" />
-
         <TextView
             android:id="@+id/statusView"
             android:layout_width="match_parent"
