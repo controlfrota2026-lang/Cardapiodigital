@@ -1,35 +1,691 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="refresh" content="0; url=./_auto_atendimento_tmp/index.html">
-<title>Cartoon Lanches - Redirecionando...</title>
-<script>
-  window.location.replace('./_auto_atendimento_tmp/index.html');
-</script>
-<style>
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    font-family: Arial, sans-serif;
-    background: #f7f4ef;
-    color: #1a1a1a;
-  }
-  a {
-    color: #d0021b;
-    font-weight: 700;
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Cartoon Lanches - Menu Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <noscript>
-    <div>
-      Redirecionando para o cardápio.
-      <a href="./_auto_atendimento_tmp/index.html">Abrir agora</a>
+
+<header class="hero">
+  <div class="hero-logo">Cartoon Lanches</div>
+  <div class="hero-badge">Menu Digital</div>
+  <div class="hero-phone">Delivery <a href="tel:5562986180709">(62) 9 8618-0709</a></div>
+</header>
+
+<div id="mesaInfo" style="display:none;background:var(--white);padding:8px 16px;text-align:center;border-bottom:1px solid var(--line);font-weight:700;font-size:15px;color:var(--red);">
+  ðŸª‘ Pedido da Mesa <span id="mesaNumero"></span>
+</div>
+
+<nav class="cat-nav" id="catNav"></nav>
+
+<main id="menuContainer">
+  <div style="text-align:center;padding:60px 20px;color:var(--sub);">
+    <div style="font-size:36px;margin-bottom:12px;">ðŸ”</div>
+    <div>Carregando cardÃ¡pio...</div>
+  </div>
+</main>
+
+<div class="bottom-bar">
+  <div class="bar-total">
+    <span class="bar-label">Total</span>
+    <span class="bar-value" id="barTotal">R$ 0,00</span>
+    <span class="bar-count" id="barCount">0 itens</span>
+  </div>
+  <button class="btn-checkout" id="btnCheckout" disabled onclick="abrirModal()">
+    Ver pedido â†’
+  </button>
+</div>
+
+<div class="overlay" id="overlay" onclick="fecharModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Resumo do pedido</span>
+      <button class="btn-close" onclick="fecharModalBtn()">âœ•</button>
     </div>
-  </noscript>
+    <div class="order-list" id="orderList"></div>
+    <div class="order-total-row">
+      <span class="order-total-label">Total</span>
+      <span class="order-total-val" id="orderTotal">R$ 0,00</span>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="field">
+      <label>ðŸ‘¤ Seu Nome</label>
+      <input type="text" id="nomeCliente" placeholder="Digite seu nome para o pedido">
+    </div>
+    <div class="field">
+      <label>ðŸ’³ Forma de Pagamento</label>
+      <select id="pagamento">
+        <option value="Pix">Pix</option>
+        <option value="Dinheiro">Dinheiro</option>
+        <option value="CartÃ£o de DÃ©bito">CartÃ£o de DÃ©bito</option>
+        <option value="CartÃ£o de CrÃ©dito">CartÃ£o de CrÃ©dito</option>
+      </select>
+    </div>
+    <div class="field" id="trocoField" style="display:none">
+      <label>ðŸ’µ Troco para (opcional)</label>
+      <input type="number" id="troco" placeholder="Ex: 50,00">
+    </div>
+    <div class="modal-divider"></div>
+    <div class="section-label">ðŸ“¦ Tipo de Entrega</div>
+    <div class="delivery-toggle">
+      <button class="toggle-btn active" id="btnDelivery" onclick="setDelivery('delivery')">ðŸšµ Delivery</button>
+      <button class="toggle-btn" id="btnRetirada" onclick="setDelivery('retirada')">ðŸ  Retirar no local</button>
+    </div>
+    <div id="addressFields">
+      <div class="field-row" style="margin-top:14px">
+        <div class="field" style="flex:2;margin-top:0">
+          <label>Rua / Avenida</label>
+          <input type="text" id="rua" placeholder="Ex: Av. GoiÃ¡s, 150">
+        </div>
+        <div class="field" style="flex:1;margin-top:0">
+          <label>NÂº</label>
+          <input type="text" id="numero" placeholder="123">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Bairro</label>
+          <input type="text" id="bairro" placeholder="Setor Central">
+        </div>
+        <div class="field">
+          <label>Complemento</label>
+          <input type="text" id="complemento" placeholder="Apto, casa...">
+        </div>
+      </div>
+      <div class="field">
+        <label>Ponto de ReferÃªncia</label>
+        <input type="text" id="referencia" placeholder="Ex: prÃ³ximo ao posto Shell">
+      </div>
+      <button class="btn-location" id="btnLocation" onclick="pegarLocalizacao()">
+        <span class="loc-icon">ðŸ“</span>
+        <span>Enviar minha localizaÃ§Ã£o atual</span>
+      </button>
+      <div class="loc-status" id="locStatus">âœ… LocalizaÃ§Ã£o capturada com sucesso!</div>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="field">
+      <label>ðŸ“ ObservaÃ§Ãµes</label>
+      <textarea id="observacoes" placeholder="Algum ingrediente para retirar? Ponto do hambÃºrguer? Deixe o recado aqui..."></textarea>
+    </div>
+    <button class="btn-send" style="margin-top:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);" onclick="imprimirComanda()">
+      <span>ðŸ–¨ï¸</span> Imprimir comanda
+    </button>
+    <button class="btn-send" onclick="enviarWhatsApp()">
+      <span>ðŸ“²</span> Enviar pelo WhatsApp
+    </button>
+  </div>
+</div>
+
+<input type="hidden" id="whatsappTel" value="">
+<div class="toast" id="toast"></div>
+<script src="assets/js/shared-utils.js"></script>
+<script src="assets/js/order-global.js"></script>
+<script src="assets/js/modules/thermal-printer.js"></script>
+<script type="module" src="assets/js/app.js"></script>
+<script>
+(function () {
+  if (window.location.protocol !== 'file:') return;
+
+  const NS = 'auto-atendimento';
+  const DEFAULT_SETTINGS = {
+    site_nome: 'Cartoon Lanches',
+    site_subtitulo: 'Menu Digital',
+    site_tel: '(62) 9 8618-0709',
+    site_whatsapp: '5562986180709',
+    whatsapp_msg: 'Olá! Gostaria de fazer meu pedido.',
+    cor_principal: '#D0021B',
+    cor_secundaria: '#1A7A3C',
+    texto_rodape: 'Cartoon Lanches',
+    site_url_base: '',
+    endereco: '',
+  };
+  const DEFAULT_CATEGORIES = [
+    { id: 1, nome: 'Lanches', slug: 'lanches', icone: '🍔', ativo: true, ordem: 1 },
+    { id: 2, nome: 'Cremes', slug: 'cremes', icone: '🍨', ativo: true, ordem: 2 },
+    { id: 3, nome: 'Sucos', slug: 'sucos', icone: '🥤', ativo: true, ordem: 3 },
+    { id: 4, nome: 'Refrigerantes', slug: 'refri', icone: '🥤', ativo: true, ordem: 4 },
+  ];
+  const DEFAULT_PRODUCTS = [
+    { id: 1, id_categoria: 1, nome: 'Misto Quente', slug: 'misto-quente', preco: 15, ingredientes: 'Presunto - queijo', destaque: false, disponivel: true, ordem: 1 },
+    { id: 2, id_categoria: 1, nome: 'Bauru', slug: 'bauru', preco: 16, ingredientes: 'Presunto - queijo - tomate - alface', destaque: false, disponivel: true, ordem: 2 },
+    { id: 3, id_categoria: 1, nome: 'Bauru Especial', slug: 'bauru-especial', preco: 18, ingredientes: 'Presunto - queijo - salsicha - tomate - alface - milho', destaque: false, disponivel: true, ordem: 3 },
+    { id: 4, id_categoria: 1, nome: 'Cartoon X Americano', slug: 'cartoon-x-americano', preco: 20, ingredientes: 'Presunto - queijo - salsicha - ovo - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 4 },
+    { id: 5, id_categoria: 1, nome: 'Cartoon X Simples', slug: 'cartoon-x-simples', preco: 22, ingredientes: 'Hambúrguer - presunto - queijo - salsicha - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 5 },
+    { id: 6, id_categoria: 1, nome: 'Cartoon X Especial', slug: 'cartoon-x-especial', preco: 24, ingredientes: 'Hambúrguer - presunto - queijo - salsicha - ovo - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 6 },
+    { id: 7, id_categoria: 1, nome: 'Cartoon X Bacon', slug: 'cartoon-x-bacon', preco: 26, ingredientes: 'Hambúrguer - presunto - queijo - salsicha - bacon - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 7 },
+    { id: 8, id_categoria: 1, nome: 'Cartoon X Tudo', slug: 'cartoon-x-tudo', preco: 28, ingredientes: 'Hambúrguer - presunto - queijo - salsicha - bacon - ovo - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 8 },
+    { id: 9, id_categoria: 1, nome: 'Cartoon X A Moda', slug: 'cartoon-x-a-moda', preco: 32, ingredientes: '2 hambúrgueres - 2 ovos - presunto - queijo - salsicha - bacon - tomate - alface - milho - abacaxi - batata palha', destaque: true, disponivel: true, ordem: 9 },
+    { id: 10, id_categoria: 1, nome: 'Cartoon X Frango', slug: 'cartoon-x-frango', preco: 24, ingredientes: 'Filé de frango - presunto - queijo - salsicha - ovo - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 10 },
+    { id: 11, id_categoria: 1, nome: 'Cartoon X Frango Simples', slug: 'cartoon-x-frango-simples', preco: 22, ingredientes: 'Filé de frango - presunto - queijo - salsicha - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 11 },
+    { id: 12, id_categoria: 1, nome: 'Cartoon X Frango Especial', slug: 'cartoon-x-frango-especial', preco: 28, ingredientes: 'Filé de frango - presunto - queijo - salsicha - bacon - ovo - tomate - alface - milho - abacaxi - batata palha', destaque: false, disponivel: true, ordem: 12 },
+    { id: 13, id_categoria: 1, nome: 'Cartoon A Moda Frango', slug: 'cartoon-a-moda-frango', preco: 32, ingredientes: '2 filés de frango - 2 ovos - presunto - queijo - salsicha - bacon - tomate - alface - milho - abacaxi - batata palha', destaque: true, disponivel: true, ordem: 13 },
+    { id: 14, id_categoria: 2, nome: 'Creme de Maracujá', slug: 'creme-de-maracuja', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 1 },
+    { id: 15, id_categoria: 2, nome: 'Creme de Morango', slug: 'creme-de-morango', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 2 },
+    { id: 16, id_categoria: 2, nome: 'Creme de Acerola', slug: 'creme-de-acerola', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 3 },
+    { id: 17, id_categoria: 2, nome: 'Creme de Cupuaçu', slug: 'creme-de-cupuacu', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 4 },
+    { id: 18, id_categoria: 2, nome: 'Creme de Abacaxi', slug: 'creme-de-abacaxi', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 5 },
+    { id: 19, id_categoria: 2, nome: 'Creme de Cajá', slug: 'creme-de-caja', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 6 },
+    { id: 20, id_categoria: 2, nome: 'Açaí', slug: 'acai', preco: 15, ingredientes: '', destaque: true, disponivel: true, ordem: 7 },
+    { id: 21, id_categoria: 3, nome: 'Suco de Maracujá', slug: 'suco-de-maracuja', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 1 },
+    { id: 22, id_categoria: 3, nome: 'Suco de Morango', slug: 'suco-de-morango', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 2 },
+    { id: 23, id_categoria: 3, nome: 'Suco de Acerola', slug: 'suco-de-acerola', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 3 },
+    { id: 24, id_categoria: 3, nome: 'Suco de Cupuaçu', slug: 'suco-de-cupuacu', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 4 },
+    { id: 25, id_categoria: 3, nome: 'Suco de Abacaxi', slug: 'suco-de-abacaxi', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 5 },
+    { id: 26, id_categoria: 3, nome: 'Suco de Cajá', slug: 'suco-de-caja', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 6 },
+    { id: 27, id_categoria: 3, nome: 'Suco de Uva', slug: 'suco-de-uva', preco: 12, ingredientes: '', destaque: false, disponivel: true, ordem: 7 },
+    { id: 28, id_categoria: 4, nome: 'Refrigerante Lata', slug: 'refrigerante-lata', preco: 7, ingredientes: '', destaque: false, disponivel: true, ordem: 1 },
+    { id: 29, id_categoria: 4, nome: 'Refrigerante 1 Litro', slug: 'refrigerante-1-litro', preco: 10, ingredientes: '', destaque: false, disponivel: true, ordem: 2 },
+    { id: 30, id_categoria: 4, nome: 'Refrigerante 2 Litros', slug: 'refrigerante-2-litros', preco: 15, ingredientes: '', destaque: false, disponivel: true, ordem: 3 },
+  ];
+  const KEYS = {
+    settings: `${NS}:settings`,
+    categories: `${NS}:categories`,
+    products: `${NS}:products`,
+    orders: `${NS}:orders`,
+    ui: `${NS}:ui`,
+  };
+
+  const state = {
+    cart: {},
+    localizacaoURL: '',
+    tipoEntrega: 'delivery',
+    mesa: null,
+    lastOrderId: null,
+    settings: DEFAULT_SETTINGS,
+  };
+
+  function read(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function write(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }
+
+  function canSyncOrdersRemotely() {
+    return window.location.protocol !== 'file:' && typeof fetch === 'function';
+  }
+
+  async function pushRemoteOrderToCentral(order) {
+    if (!canSyncOrdersRemotely()) return false;
+
+    try {
+      const response = await fetch('/api/pedidos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(order),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function isLegacySettings(settings) {
+    if (!settings) return false;
+    return String(settings.site_nome || '').trim() === 'Auto Atendimento'
+      || String(settings.site_whatsapp || '').trim() === '5562992644522'
+      || String(settings.site_tel || '').trim() === '(62) 9 9264-4522';
+  }
+
+  function isLegacyCatalog(categories, products) {
+    const legacyCategorySlugs = ['lanches', 'bebidas', 'sobremesas'];
+    const categorySlugs = (categories || []).map((category) => String(category.slug || '').trim()).sort();
+    const legacyProductNames = new Set(['Misto Quente', 'Bauru', 'Bauru Especial', 'Refrigerante Lata', 'Pudim']);
+    return Array.isArray(categories)
+      && Array.isArray(products)
+      && categories.length === 3
+      && categorySlugs.join('|') === legacyCategorySlugs.join('|')
+      && products.length === 5
+      && products.every((product) => legacyProductNames.has(String(product.nome || '').trim()));
+  }
+
+  function ensureStore() {
+    const storedSettings = read(KEYS.settings, null);
+    const storedCategories = read(KEYS.categories, null);
+    const storedProducts = read(KEYS.products, null);
+
+    if (!storedSettings || isLegacySettings(storedSettings)) write(KEYS.settings, clone(DEFAULT_SETTINGS));
+    if (!storedCategories || !storedProducts || isLegacyCatalog(storedCategories, storedProducts)) {
+      write(KEYS.categories, clone(DEFAULT_CATEGORIES));
+      write(KEYS.products, clone(DEFAULT_PRODUCTS));
+    }
+    if (!read(KEYS.orders, null)) write(KEYS.orders, []);
+    if (!read(KEYS.ui, null)) {
+      write(KEYS.ui, { cart: {}, deliveryType: 'delivery', locationUrl: '', lastOrderId: null });
+    }
+  }
+
+  function getSettings() {
+    return { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
+  }
+
+  function getCategories() {
+    return (read(KEYS.categories, DEFAULT_CATEGORIES) || [])
+      .filter((category) => category.ativo !== false)
+      .sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+  }
+
+  function getProducts() {
+    return (read(KEYS.products, DEFAULT_PRODUCTS) || [])
+      .filter((product) => product.disponivel !== false)
+      .sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+  }
+
+  function getUiState() {
+    return {
+      cart: {},
+      deliveryType: 'delivery',
+      locationUrl: '',
+      lastOrderId: null,
+      ...read(KEYS.ui, {}),
+    };
+  }
+
+  function persistUi() {
+    write(KEYS.ui, {
+      cart: state.cart,
+      deliveryType: state.tipoEntrega,
+      locationUrl: state.localizacaoURL,
+      lastOrderId: state.lastOrderId,
+    });
+  }
+
+  function money(value) {
+    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function slugify(text) {
+    return String(text || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .toLowerCase() || 'item';
+  }
+
+  function escapeHtml(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderAdminLinks() {
+    const catNav = document.getElementById('catNav');
+    if (!catNav) return;
+    catNav.insertAdjacentHTML('beforebegin', `
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);">
+        <a href="./rastrear/index.html" style="text-align:center;text-decoration:none;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;">🔎 Rastrear pedido</a>
+      </div>
+    `);
+  }
+  function renderProduct(produto) {
+    const nomeJs = JSON.stringify(produto.nome);
+    return `
+      <div class="item">
+        <div class="item-info">
+          <div class="item-name">${escapeHtml(produto.nome)}</div>
+          ${produto.descricao ? `<div class="item-ing">${escapeHtml(produto.descricao)}</div>` : ''}
+          ${produto.ingredientes ? `<div class="item-ing">${escapeHtml(produto.ingredientes)}</div>` : ''}
+        </div>
+        <div class="item-right">
+          <div class="item-price">${money(produto.preco)}</div>
+          <div class="qty-wrap">
+            <button class="qty-btn" onclick="alterar(${nomeJs}, ${Number(produto.preco)}, -1)">âˆ’</button>
+            <span class="qty-num" id="qty-${slugify(produto.nome)}">0</span>
+            <button class="qty-btn" onclick="alterar(${nomeJs}, ${Number(produto.preco)}, 1)">+</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMenu() {
+    const categorias = getCategories();
+    const produtos = getProducts();
+    const nav = document.getElementById('catNav');
+    const container = document.getElementById('menuContainer');
+    if (!nav || !container) return;
+
+    nav.innerHTML = categorias.map((categoria, index) => `
+      <button class="cat-pill ${index === 0 ? 'active' : ''}" onclick="irParaSecao('sec-${categoria.slug}', this)">
+        ${categoria.icone || 'ðŸ“‹'} ${escapeHtml(categoria.nome)}
+      </button>
+    `).join('');
+
+    container.innerHTML = categorias.map((categoria) => `
+      <section class="section" id="sec-${categoria.slug}">
+        <div class="section-title">${categoria.icone || 'ðŸ“‹'} ${escapeHtml(categoria.nome)}</div>
+        <div id="list-${categoria.slug}">
+          ${produtos.filter((produto) => Number(produto.id_categoria) === Number(categoria.id)).map(renderProduct).join('')}
+        </div>
+      </section>
+    `).join('');
+
+    Object.values(state.cart).forEach((item) => {
+      const el = document.getElementById('qty-' + slugify(item.nome));
+      if (el) el.textContent = String(item.qty || 0);
+    });
+  }
+
+  function alterar(nome, preco, delta) {
+    if (!state.cart[nome]) state.cart[nome] = { nome, preco, qty: 0 };
+    state.cart[nome].qty = Math.max(0, state.cart[nome].qty + delta);
+    if (state.cart[nome].qty === 0) delete state.cart[nome];
+    const el = document.getElementById('qty-' + slugify(nome));
+    if (el) el.textContent = String(state.cart[nome]?.qty || 0);
+    persistUi();
+    atualizarBarra();
+    if (delta > 0) showToast(`âœ“ ${nome} adicionado`);
+  }
+
+  function totalCarrinho() {
+    return Object.values(state.cart).reduce((sum, item) => sum + (Number(item.preco) || 0) * (Number(item.qty) || 0), 0);
+  }
+
+  function totalItens() {
+    return Object.values(state.cart).reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  }
+
+  function atualizarBarra() {
+    const totalEl = document.getElementById('barTotal');
+    if (totalEl) totalEl.textContent = money(totalCarrinho());
+    const countEl = document.getElementById('barCount');
+    const totalItensCount = totalItens();
+    if (countEl) {
+      countEl.textContent = `${totalItensCount} ${totalItensCount === 1 ? 'item' : 'itens'}`;
+      countEl.classList.toggle('show', totalItensCount > 0);
+    }
+    const btn = document.getElementById('btnCheckout');
+    if (btn) btn.disabled = totalItensCount === 0;
+  }
+
+  function abrirModal() {
+    renderModal();
+    const overlay = document.getElementById('overlay');
+    if (overlay) overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function fecharModalBtn() {
+    const overlay = document.getElementById('overlay');
+    if (overlay) overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function fecharModal(event) {
+    if (event.target === document.getElementById('overlay')) fecharModalBtn();
+  }
+
+  function renderModal() {
+    const list = document.getElementById('orderList');
+    if (!list) return;
+    const items = Object.values(state.cart);
+    if (!items.length) {
+      list.innerHTML = '<div class="empty show"><div class="empty-icon">ðŸ›’</div>Nenhum item adicionado.</div>';
+    } else {
+      list.innerHTML = items.map((item) => `
+        <div class="order-row">
+          <span class="order-name">${escapeHtml(item.nome)}</span>
+          <span class="order-qty">Ã—${item.qty}</span>
+          <span class="order-sub">${money((Number(item.preco) || 0) * (Number(item.qty) || 0))}</span>
+        </div>
+      `).join('');
+    }
+    const totalEl = document.getElementById('orderTotal');
+    if (totalEl) totalEl.textContent = money(totalCarrinho());
+  }
+
+  function setDelivery(tipo) {
+    state.tipoEntrega = tipo;
+    const btnDelivery = document.getElementById('btnDelivery');
+    const btnRetirada = document.getElementById('btnRetirada');
+    const addressFields = document.getElementById('addressFields');
+    if (btnDelivery) btnDelivery.classList.toggle('active', tipo === 'delivery');
+    if (btnRetirada) btnRetirada.classList.toggle('active', tipo === 'retirada');
+    if (addressFields) addressFields.style.display = tipo === 'delivery' ? '' : 'none';
+    persistUi();
+  }
+
+  function pegarLocalizacao() {
+    const btn = document.getElementById('btnLocation');
+    const status = document.getElementById('locStatus');
+    if (!btn) return;
+    const span = btn.querySelector('span:last-child');
+    if (span) span.textContent = 'Buscando localizaÃ§Ã£o...';
+    btn.disabled = true;
+    if (!navigator.geolocation) {
+      alert('GeolocalizaÃ§Ã£o nÃ£o suportada pelo navegador.');
+      if (span) span.textContent = 'Enviar minha localizaÃ§Ã£o atual';
+      btn.disabled = false;
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        state.localizacaoURL = `https://maps.google.com/?q=${latitude},${longitude}`;
+        persistUi();
+        if (span) span.textContent = 'ðŸ“ LocalizaÃ§Ã£o capturada!';
+        if (status) status.classList.add('show');
+        btn.disabled = false;
+      },
+      () => {
+        alert('NÃ£o foi possÃ­vel obter a localizaÃ§Ã£o. Verifique as permissÃµes.');
+        if (span) span.textContent = 'Enviar minha localizaÃ§Ã£o atual';
+        btn.disabled = false;
+      }
+    );
+  }
+
+  function getAddress() {
+    return {
+      rua: document.getElementById('rua')?.value.trim() || '',
+      numero: document.getElementById('numero')?.value.trim() || '',
+      bairro: document.getElementById('bairro')?.value.trim() || '',
+      complemento: document.getElementById('complemento')?.value.trim() || '',
+      referencia: document.getElementById('referencia')?.value.trim() || '',
+    };
+  }
+
+  function montarDadosPedido() {
+    return {
+      itens: Object.values(state.cart).map((item) => ({ nome: item.nome, preco: item.preco, qty: item.qty })),
+      total: totalCarrinho(),
+      pagamento: document.getElementById('pagamento')?.value || 'Pix',
+      troco: document.getElementById('troco')?.value || '',
+      observacoes: document.getElementById('observacoes')?.value.trim() || '',
+      tipoEntrega: state.tipoEntrega,
+      mesa: null,
+      endereco: state.tipoEntrega === 'delivery' ? getAddress() : null,
+      localizacao: state.localizacaoURL,
+      nomeCliente: document.getElementById('nomeCliente')?.value.trim() || 'Cliente',
+    };
+  }
+
+  function salvarPedidoLocal(dados) {
+    const orders = read(KEYS.orders, []);
+    const pedido = {
+      id: Date.now(),
+      criadoEm: new Date().toISOString(),
+      status: 'recebido',
+      ...dados,
+    };
+    orders.unshift(pedido);
+    write(KEYS.orders, orders);
+    void pushRemoteOrderToCentral(pedido);
+    state.lastOrderId = pedido.id;
+    persistUi();
+    return pedido;
+  }
+
+  function enviarWhatsApp() {
+    if (!Object.keys(state.cart).length) {
+      alert('Adicione pelo menos um item.');
+      return;
+    }
+    const dados = montarDadosPedido();
+    const pedido = salvarPedidoLocal(dados);
+
+    let msg = `ðŸ” *NOVO PEDIDO â€” ${getSettings().site_nome || 'AUTO ATENDIMENTO'}*\n\n*ðŸ“‹ ITENS:*\n`;
+    dados.itens.forEach((item) => {
+      msg += `â€¢ ${item.nome} Ã—${item.qty} â€” ${money(item.preco * item.qty)}\n`;
+    });
+    msg += `\nðŸ’° *TOTAL: ${money(dados.total)}*`;
+    msg += `\nðŸ’³ *Pagamento:* ${dados.pagamento}`;
+    if (dados.troco) msg += `\nðŸ’µ *Troco para:* ${dados.troco}`;
+    if (dados.tipoEntrega === 'delivery' && dados.endereco) {
+      msg += '\n\nðŸ  *ENDEREÃ‡O DE ENTREGA:*';
+      if (dados.endereco.rua) msg += `\nRua: ${dados.endereco.rua}${dados.endereco.numero ? ', ' + dados.endereco.numero : ''}`;
+      if (dados.endereco.bairro) msg += `\nBairro: ${dados.endereco.bairro}`;
+      if (dados.endereco.complemento) msg += `\nComplemento: ${dados.endereco.complemento}`;
+      if (dados.endereco.referencia) msg += `\nReferÃªncia: ${dados.endereco.referencia}`;
+      if (dados.localizacao) msg += `\nðŸ“ LocalizaÃ§Ã£o: ${dados.localizacao}`;
+    } else {
+      msg += '\n\nðŸ“¦ *Tipo:* Retirada no local';
+    }
+    if (dados.observacoes) msg += `\n\nðŸ“ *ObservaÃ§Ãµes:*\n${dados.observacoes}`;
+    msg += `\n\nðŸ“„ *NÂº Pedido:* #${pedido.id}`;
+
+    const phone = getSettings().site_whatsapp || '5562992644522';
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    state.cart = {};
+    persistUi();
+    fecharModalBtn();
+    renderMenu();
+    atualizarBarra();
+  }
+
+  function imprimirComanda() {
+    if (!Object.keys(state.cart).length) {
+      alert('Adicione pelo menos um item.');
+      return;
+    }
+    const dados = montarDadosPedido();
+    const printer = window.AutoAtendimentoPrinter;
+
+    if (printer && typeof printer.printThermalReceipt === 'function') {
+      printer.printThermalReceipt({
+        settings: getSettings(),
+        customer: dados.nomeCliente,
+        payment: dados.pagamento,
+        changeFor: dados.troco,
+        deliveryType: dados.tipoEntrega,
+        mesa: dados.mesa,
+        address: dados.endereco || {},
+        locationUrl: dados.localizacao || '',
+        observations: dados.observacoes,
+        items: dados.itens,
+        total: dados.total,
+        orderId: state.lastOrderId || null,
+      });
+      return;
+    }
+
+    const html = `
+      <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <title>Comanda</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 0; padding: 12px; width: 280px; }
+          .title { font-size: 18px; font-weight: 700; text-align: center; }
+          .line { display: flex; justify-content: space-between; font-size: 12px; margin: 3px 0; }
+          .divider { border-top: 1px dashed #000; margin: 8px 0; }
+        </style>
+      </head>
+      <body onload="window.print()">
+        <div class="title">${escapeHtml(getSettings().site_nome || 'Auto Atendimento')}</div>
+        <div class="divider"></div>
+        ${dados.itens.map((item) => `<div class="line"><span>${escapeHtml(item.nome)} x${item.qty}</span><span>${money(item.preco * item.qty)}</span></div>`).join('')}
+        <div class="divider"></div>
+        <div class="line" style="font-weight:700;"><span>Total</span><span>${money(dados.total)}</span></div>
+      </body>
+      </html>
+    `;
+    const win = window.open('', '_blank', 'width=400,height=600');
+    if (!win) {
+      alert('Permita pop-ups para imprimir.');
+      return;
+    }
+    win.document.write(html);
+    win.document.close();
+  }
+
+  function irParaSecao(id, btn) {
+    document.querySelectorAll('.cat-pill').forEach((item) => item.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function initFallback() {
+    ensureStore();
+    state.settings = getSettings();
+    const ui = getUiState();
+    state.cart = ui.cart || {};
+    state.tipoEntrega = ui.deliveryType || 'delivery';
+    state.localizacaoURL = ui.locationUrl || '';
+    state.lastOrderId = ui.lastOrderId || null;
+    renderMenu();
+    atualizarBarra();
+    setDelivery(state.tipoEntrega);
+    if (state.localizacaoURL) {
+      const status = document.getElementById('locStatus');
+      if (status) status.classList.add('show');
+    }
+    document.getElementById('pagamento')?.addEventListener('change', function () {
+      const trocoField = document.getElementById('trocoField');
+      if (trocoField) trocoField.style.display = this.value === 'Dinheiro' ? '' : 'none';
+    });
+  }
+
+  window.alterar = alterar;
+  window.abrirModal = abrirModal;
+  window.fecharModalBtn = fecharModalBtn;
+  window.fecharModal = fecharModal;
+  window.setDelivery = setDelivery;
+  window.pegarLocalizacao = pegarLocalizacao;
+  window.imprimirComanda = imprimirComanda;
+  window.enviarWhatsApp = enviarWhatsApp;
+  window.irParaSecao = irParaSecao;
+  window.showToast = showToast;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFallback, { once: true });
+  } else {
+    initFallback();
+  }
+})();
+</script>
 </body>
 </html>
+

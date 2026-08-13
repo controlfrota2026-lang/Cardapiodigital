@@ -7,7 +7,6 @@ const TABLE_SQL = `
 `;
 
 const STORAGE_KEY = 'pedidos';
-let fallbackOrders = [];
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -61,9 +60,15 @@ async function readBody(request) {
   }
 }
 
-function parsePositiveInt(value) {
-  const parsed = Number.parseInt(String(value ?? ''), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+function readAfterId(request) {
+  try {
+    const url = new URL(request.url);
+    const raw = url.searchParams.get('after_id');
+    const id = Number(raw);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 function buildOrder(payload = {}) {
@@ -78,13 +83,30 @@ function buildOrder(payload = {}) {
   };
 }
 
-function normalizeStatusHistory(history, status, at = new Date().toISOString()) {
-  const nextHistory = Array.isArray(history) ? history.filter((entry) => entry && entry.status) : [];
-  const last = nextHistory[nextHistory.length - 1];
-  if (!last || last.status !== status) {
-    nextHistory.push({ status, at });
+function normalizeOrderId(value) {
+  const id = Number(value);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function mergeOrderUpdate(order, patch = {}) {
+  const next = {
+    ...order,
+    ...patch,
+  };
+
+  const previousStatus = String(order.status || '');
+  const nextStatus = String(patch.status || order.status || '');
+
+  if (nextStatus && nextStatus !== previousStatus) {
+    const now = new Date().toISOString();
+    const history = Array.isArray(order.status_history) ? [...order.status_history] : [];
+    history.push({ status: nextStatus, at: now });
+    next.status_history = history;
+    next.updated_at = now;
   }
-  return nextHistory;
+
+  next.id = order.id;
+  return next;
 }
 
 export async function onRequest(context) {
@@ -92,65 +114,47 @@ export async function onRequest(context) {
   const db = env?.ORDERS_DB;
 
   const method = (request.method || 'GET').toUpperCase();
+
+  if (method === 'GET') {
+    const afterId = readAfterId(request);
+    const pedidos = await readOrders(db);
+    const filtered = afterId ? pedidos.filter((pedido) => Number(pedido.id) > afterId) : pedidos;
+    return json({ pedidos: filtered, orders: filtered });
+  }
+
   const body = await readBody(request);
   if (body === null) {
     return json({ error: 'Corpo JSON inválido.' }, 400);
   }
 
-  const readOrdersSource = db ? () => readOrders(db) : async () => fallbackOrders;
-  const writeOrdersSource = db ? (orders) => writeOrders(db, orders) : async (orders) => {
-    fallbackOrders = Array.isArray(orders) ? orders : [];
-    return fallbackOrders;
-  };
-
-  if (method === 'GET') {
-    const url = new URL(request.url);
-    const afterId = parsePositiveInt(url.searchParams.get('after_id'));
-    const statusFilter = String(url.searchParams.get('status') || '').trim();
-    const pedidos = (await readOrdersSource()).filter((pedido) => {
-      const orderId = Number(pedido?.id) || 0;
-      const matchesAfterId = afterId ? orderId > afterId : true;
-      const matchesStatus = !statusFilter || statusFilter === 'all' || String(pedido?.status || '') === statusFilter;
-      return matchesAfterId && matchesStatus;
-    });
-    return json({ pedidos, orders: pedidos });
-  }
-
   if (method === 'POST') {
     const dados = body && typeof body === 'object' ? body : {};
-
-    if (dados.id && dados.status) {
-      const id = parsePositiveInt(dados.id);
-      const status = String(dados.status || '').trim();
-      if (!id || !status) {
-        return json({ error: 'Envie { id, status }.' }, 400);
-      }
-
-      const pedidos = await readOrdersSource();
-      const index = pedidos.findIndex((pedido) => Number(pedido?.id) === id);
-      if (index === -1) {
-        return json({ error: 'Pedido não encontrado.' }, 404);
-      }
-
-      const current = pedidos[index];
-      const now = new Date().toISOString();
-      const nextPedido = {
-        ...current,
-        status,
-        updated_at: now,
-        status_history: normalizeStatusHistory(current.status_history, status, now),
-      };
-
-      pedidos[index] = nextPedido;
-      await writeOrdersSource(pedidos);
-      return json({ pedido: nextPedido, pedidos });
-    }
-
-    const pedidos = await readOrdersSource();
+    const pedidos = await readOrders(db);
     const pedido = buildOrder(dados);
     pedidos.unshift(pedido);
-    await writeOrdersSource(pedidos);
+    await writeOrders(db, pedidos);
     return json({ pedido, pedidos }, 201);
+  }
+
+  if (method === 'PATCH') {
+    const dados = body && typeof body === 'object' ? body : {};
+    const id = normalizeOrderId(dados.id);
+
+    if (!id) {
+      return json({ error: 'Informe um id de pedido válido.' }, 400);
+    }
+
+    const pedidos = await readOrders(db);
+    const index = pedidos.findIndex((pedido) => normalizeOrderId(pedido.id) === id);
+
+    if (index === -1) {
+      return json({ error: 'Pedido não encontrado.' }, 404);
+    }
+
+    const nextOrder = mergeOrderUpdate(pedidos[index], dados);
+    pedidos[index] = nextOrder;
+    await writeOrders(db, pedidos);
+    return json({ pedido: nextOrder, pedidos });
   }
 
   if (method === 'PUT') {
@@ -164,35 +168,8 @@ export async function onRequest(context) {
       return json({ error: 'Envie { pedidos: [...] }.' }, 400);
     }
 
-    await writeOrdersSource(pedidos);
+    await writeOrders(db, pedidos);
     return json({ pedidos });
-  }
-
-  if (method === 'PATCH') {
-    const id = parsePositiveInt(body?.id);
-    const status = String(body?.status || '').trim();
-    if (!id || !status) {
-      return json({ error: 'Envie { id, status }.' }, 400);
-    }
-
-    const pedidos = await readOrdersSource();
-    const index = pedidos.findIndex((pedido) => Number(pedido?.id) === id);
-    if (index === -1) {
-      return json({ error: 'Pedido não encontrado.' }, 404);
-    }
-
-    const current = pedidos[index];
-    const now = new Date().toISOString();
-    const nextPedido = {
-      ...current,
-      status,
-      updated_at: now,
-      status_history: normalizeStatusHistory(current.status_history, status, now),
-    };
-
-    pedidos[index] = nextPedido;
-    await writeOrdersSource(pedidos);
-    return json({ pedido: nextPedido, pedidos });
   }
 
   return json({ error: 'Método não suportado.' }, 405);
