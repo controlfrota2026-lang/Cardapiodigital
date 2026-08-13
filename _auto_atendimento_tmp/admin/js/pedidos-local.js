@@ -314,6 +314,12 @@ function bindLiveRefresh() {
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('DOMContentLoaded', () => {
+    if (!window.AutoAtendimentoAdminAuth?.require({
+      pageTitle: 'Pedidos - Auto Atendimento',
+      subtitle: 'Faça login para acompanhar os pedidos.',
+    })) {
+      return;
+    }
     initStore();
     bindSidebar();
     bindFilters();

@@ -7,6 +7,7 @@ const TABLE_SQL = `
 `;
 
 const STORAGE_KEY = 'pedidos';
+let fallbackOrders = [];
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -90,28 +91,29 @@ export async function onRequest(context) {
   const { request, env } = context;
   const db = env?.ORDERS_DB;
 
-  if (!db) {
-    return json({ error: 'D1 binding ORDERS_DB não configurado.' }, 500);
+  const method = (request.method || 'GET').toUpperCase();
+  const body = await readBody(request);
+  if (body === null) {
+    return json({ error: 'Corpo JSON inválido.' }, 400);
   }
 
-  const method = (request.method || 'GET').toUpperCase();
+  const readOrdersSource = db ? () => readOrders(db) : async () => fallbackOrders;
+  const writeOrdersSource = db ? (orders) => writeOrders(db, orders) : async (orders) => {
+    fallbackOrders = Array.isArray(orders) ? orders : [];
+    return fallbackOrders;
+  };
 
   if (method === 'GET') {
     const url = new URL(request.url);
     const afterId = parsePositiveInt(url.searchParams.get('after_id'));
     const statusFilter = String(url.searchParams.get('status') || '').trim();
-    const pedidos = (await readOrders(db)).filter((pedido) => {
+    const pedidos = (await readOrdersSource()).filter((pedido) => {
       const orderId = Number(pedido?.id) || 0;
       const matchesAfterId = afterId ? orderId > afterId : true;
       const matchesStatus = !statusFilter || statusFilter === 'all' || String(pedido?.status || '') === statusFilter;
       return matchesAfterId && matchesStatus;
     });
-    return json({ pedidos });
-  }
-
-  const body = await readBody(request);
-  if (body === null) {
-    return json({ error: 'Corpo JSON inválido.' }, 400);
+    return json({ pedidos, orders: pedidos });
   }
 
   if (method === 'POST') {
@@ -124,7 +126,7 @@ export async function onRequest(context) {
         return json({ error: 'Envie { id, status }.' }, 400);
       }
 
-      const pedidos = await readOrders(db);
+      const pedidos = await readOrdersSource();
       const index = pedidos.findIndex((pedido) => Number(pedido?.id) === id);
       if (index === -1) {
         return json({ error: 'Pedido não encontrado.' }, 404);
@@ -140,14 +142,14 @@ export async function onRequest(context) {
       };
 
       pedidos[index] = nextPedido;
-      await writeOrders(db, pedidos);
+      await writeOrdersSource(pedidos);
       return json({ pedido: nextPedido, pedidos });
     }
 
-    const pedidos = await readOrders(db);
+    const pedidos = await readOrdersSource();
     const pedido = buildOrder(dados);
     pedidos.unshift(pedido);
-    await writeOrders(db, pedidos);
+    await writeOrdersSource(pedidos);
     return json({ pedido, pedidos }, 201);
   }
 
@@ -162,7 +164,7 @@ export async function onRequest(context) {
       return json({ error: 'Envie { pedidos: [...] }.' }, 400);
     }
 
-    await writeOrders(db, pedidos);
+    await writeOrdersSource(pedidos);
     return json({ pedidos });
   }
 
@@ -173,7 +175,7 @@ export async function onRequest(context) {
       return json({ error: 'Envie { id, status }.' }, 400);
     }
 
-    const pedidos = await readOrders(db);
+    const pedidos = await readOrdersSource();
     const index = pedidos.findIndex((pedido) => Number(pedido?.id) === id);
     if (index === -1) {
       return json({ error: 'Pedido não encontrado.' }, 404);
@@ -189,7 +191,7 @@ export async function onRequest(context) {
     };
 
     pedidos[index] = nextPedido;
-    await writeOrders(db, pedidos);
+    await writeOrdersSource(pedidos);
     return json({ pedido: nextPedido, pedidos });
   }
 

@@ -168,6 +168,143 @@
     if (o) o.textContent = orders;
   }
 
+  function showUserMessage(id, text, type = 'notice') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = type === 'warning' ? 'warning show' : 'notice show';
+    window.setTimeout(() => {
+      el.className = type === 'warning' ? 'warning' : 'notice';
+    }, 3000);
+  }
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function clearUserForm() {
+    const fields = ['user_nome', 'user_username', 'user_password', 'user_password_confirm'];
+    fields.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  }
+
+  function renderUsersList() {
+    const list = document.getElementById('usersList');
+    if (!list) return;
+
+    const authApi = window.AutoAtendimentoAdminAuth;
+    const users = typeof authApi?.getUsers === 'function' ? authApi.getUsers() : [];
+
+    if (!users.length) {
+      list.innerHTML = '<div class="helper">Nenhum usuário cadastrado.</div>';
+      return;
+    }
+
+    list.innerHTML = users.map((user) => `
+      <div class="user-row">
+        <div class="user-row-main">
+          <div class="user-row-name">${user.nome ? `${escapeHtml(user.nome)} ` : ''}@${escapeHtml(user.username)}</div>
+          <div class="user-row-meta">${escapeHtml(user.role || 'Operador')} • criado em ${new Date(user.created_at).toLocaleString('pt-BR')}</div>
+        </div>
+        <div class="user-row-actions">
+          <button type="button" data-change-password="${escapeHtml(user.username)}">Alterar senha</button>
+          <button type="button" data-delete-user="${escapeHtml(user.username)}">Remover</button>
+        </div>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-change-password]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const username = button.getAttribute('data-change-password') || '';
+        const nextPassword = window.prompt(`Nova senha para @${username}:`);
+        if (nextPassword === null) return;
+        const confirmPassword = window.prompt(`Confirme a nova senha para @${username}:`);
+        if (confirmPassword === null) return;
+
+        if (!String(nextPassword).trim()) {
+          showUserMessage('userWarning', 'Informe uma nova senha.', 'warning');
+          return;
+        }
+
+        if (nextPassword !== confirmPassword) {
+          showUserMessage('userWarning', 'A confirmação da nova senha não confere.', 'warning');
+          return;
+        }
+
+        const authApi = window.AutoAtendimentoAdminAuth;
+        const result = authApi?.updateUserPassword?.(username, nextPassword);
+        if (!result?.ok) {
+          showUserMessage('userWarning', result?.error || 'Não foi possível alterar a senha.', 'warning');
+          return;
+        }
+
+        showUserMessage('userNotice', 'Senha alterada com sucesso.');
+      });
+    });
+
+    list.querySelectorAll('[data-delete-user]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const username = button.getAttribute('data-delete-user') || '';
+        if (!window.confirm(`Remover o usuário @${username}?`)) return;
+        const result = authApi?.removeUser?.(username);
+        if (!result?.ok) {
+          showUserMessage('userWarning', result?.error || 'Não foi possível remover o usuário.', 'warning');
+          return;
+        }
+        renderUsersList();
+        showUserMessage('userNotice', 'Usuário removido com sucesso.');
+      });
+    });
+  }
+
+  function bindUsersForm() {
+    const form = document.getElementById('usersForm');
+    if (!form) return;
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const nome = document.getElementById('user_nome')?.value.trim() || '';
+      const username = document.getElementById('user_username')?.value.trim() || '';
+      const password = document.getElementById('user_password')?.value || '';
+      const confirm = document.getElementById('user_password_confirm')?.value || '';
+
+      if (!username || !password) {
+        showUserMessage('userWarning', 'Informe usuário e senha.', 'warning');
+        return;
+      }
+
+      if (password !== confirm) {
+        showUserMessage('userWarning', 'A confirmação da senha não confere.', 'warning');
+        return;
+      }
+
+      const authApi = window.AutoAtendimentoAdminAuth;
+      const result = authApi?.addUser?.({
+        nome,
+        username,
+        password,
+        role: 'Operador',
+      });
+
+      if (!result?.ok) {
+        showUserMessage('userWarning', result?.error || 'Não foi possível cadastrar o usuário.', 'warning');
+        return;
+      }
+
+      clearUserForm();
+      renderUsersList();
+      showUserMessage('userNotice', 'Usuário cadastrado com sucesso.');
+    });
+  }
+
   function readForm() {
     const get = (id) => document.getElementById(id)?.value?.trim() || '';
     const whatsapp = get('site_whatsapp');
@@ -262,6 +399,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (!window.AutoAtendimentoAdminAuth?.require({
+      pageTitle: 'Admin - Auto Atendimento',
+      subtitle: 'Faça login para acessar as configurações do painel.',
+    })) {
+      return;
+    }
     if (!read(KEYS.settings, null)) write(KEYS.settings, clone(DEFAULT_SETTINGS));
     if (!read(KEYS.categories, null)) write(KEYS.categories, []);
     if (!read(KEYS.products, null)) write(KEYS.products, []);
@@ -279,5 +422,7 @@
     applyTheme(settings);
     updatePreview(settings);
     updateStats();
+    renderUsersList();
+    bindUsersForm();
   });
 })();

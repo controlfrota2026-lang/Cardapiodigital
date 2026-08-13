@@ -587,6 +587,12 @@ function bindForms() {
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('DOMContentLoaded', () => {
+    if (!window.AutoAtendimentoAdminAuth?.require({
+      pageTitle: 'Catálogo - Auto Atendimento',
+      subtitle: 'Faça login para gerenciar categorias e produtos.',
+    })) {
+      return;
+    }
     initStore();
     bindSidebar();
     bindTabs();

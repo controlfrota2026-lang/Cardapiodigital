@@ -162,6 +162,12 @@ function bindForm() {
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('DOMContentLoaded', () => {
+    if (!window.AutoAtendimentoAdminAuth?.require({
+      pageTitle: 'Admin - Auto Atendimento',
+      subtitle: 'Faça login para acessar o painel administrativo.',
+    })) {
+      return;
+    }
     initStore();
     bindSidebar();
     bindForm();

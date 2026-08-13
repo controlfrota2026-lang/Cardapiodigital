@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin - Auto Atendimento</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/admin.css">
+<script src="js/admin-auth.js?v=20260813b"></script>
 <style>
 .settings-shell { display: grid; gap: 20px; }
 .settings-hero {
@@ -96,8 +95,35 @@
   cursor: pointer;
   font-weight: 700;
 }
+.users-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; }
+.users-list { display: grid; gap: 10px; }
+.user-row {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.user-row-main { display: grid; gap: 4px; }
+.user-row-name { font-weight: 700; }
+.user-row-meta { color: var(--sub); font-size: 13px; }
+.user-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.user-row button {
+  border: 1.5px solid var(--line);
+  background: var(--white);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.user-row button:hover { border-color: var(--red); color: var(--red); }
+.helper { color: var(--sub); font-size: 13px; line-height: 1.5; }
 @media (max-width: 900px) {
-  .settings-grid, .stats-grid, .form-row { grid-template-columns: 1fr; }
+  .settings-grid, .stats-grid, .form-row, .users-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -268,11 +294,44 @@
             </div>
           </section>
         </div>
+
+        <section class="settings-card">
+          <h3>Usuários de acesso</h3>
+          <div class="users-grid">
+            <form class="settings-form" id="usersForm">
+              <div class="field">
+                <label>Nome</label>
+                <input type="text" id="user_nome" placeholder="Ex: Maria" autocomplete="off">
+              </div>
+              <div class="field">
+                <label>Usuário</label>
+                <input type="text" id="user_username" placeholder="Ex: maria" required autocomplete="off">
+              </div>
+              <div class="field">
+                <label>Senha</label>
+                <input type="password" id="user_password" required autocomplete="new-password">
+              </div>
+              <div class="field">
+                <label>Confirmar senha</label>
+                <input type="password" id="user_password_confirm" required autocomplete="new-password">
+              </div>
+              <div class="actions">
+                <button type="submit" class="btn-primary">Cadastrar usuário</button>
+              </div>
+              <div class="notice" id="userNotice"></div>
+              <div class="warning" id="userWarning"></div>
+            </form>
+            <div>
+              <div class="helper" style="margin-bottom:12px;">Os usuários abaixo podem entrar no painel com a senha cadastrada. Você pode remover qualquer um deles, desde que reste ao menos um.</div>
+              <div class="users-list" id="usersList"></div>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
 </div>
 
-<script src="js/admin-standalone.js"></script>
+<script src="js/admin-standalone.js?v=20260813b"></script>
 </body>
 </html>

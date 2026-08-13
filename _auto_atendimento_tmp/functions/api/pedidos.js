@@ -113,10 +113,6 @@ export async function onRequest(context) {
   const { request, env } = context;
   const db = env?.ORDERS_DB;
 
-  if (!db) {
-    return json({ error: 'D1 binding ORDERS_DB não configurado.' }, 500);
-  }
-
   const method = (request.method || 'GET').toUpperCase();
 
   if (method === 'GET') {

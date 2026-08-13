@@ -161,6 +161,12 @@ function bindControls() {
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('DOMContentLoaded', () => {
+    if (!window.AutoAtendimentoAdminAuth?.require({
+      pageTitle: 'QR Codes - Auto Atendimento',
+      subtitle: 'Faça login para gerar QR Codes.',
+    })) {
+      return;
+    }
     initStore();
     bindSidebar();
     bindControls();
