@@ -1,3 +1,5 @@
+/admin/catalogo    /admin/catalogo.html    200
+/admin/catalogo/*  /admin/catalogo.html    200
 /admin    /admin/index.html    200
 /admin/*  /admin/index.html    200
 /cozinha  /cozinha/index.html   200
