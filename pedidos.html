@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pedidos - Auto Atendimento</title>
+<link rel="stylesheet" href="css/admin.css">
+<script src="js/admin-auth.js?v=20260813b"></script>
+<style>
+.orders-shell { display: grid; gap: 20px; }
+.orders-hero {
+  background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+}
+.orders-hero h2 { font-family: 'Fredoka', sans-serif; font-size: 28px; margin-bottom: 6px; }
+.orders-hero p { opacity: .9; font-size: 14px; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.stat {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.stat-label { color: var(--sub); font-size: 12px; text-transform: uppercase; font-weight: 700; letter-spacing: .4px; }
+.stat-value { font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; margin-top: 6px; }
+.orders-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, .85fr);
+  gap: 16px;
+}
+.orders-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+}
+.orders-card h3 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 20px;
+  margin-bottom: 14px;
+}
+.toolbar-orders {
+  display: grid;
+  grid-template-columns: 1.3fr .8fr .6fr auto;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.toolbar-orders input,
+.toolbar-orders select,
+.toolbar-orders button {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px;
+}
+.toolbar-orders button {
+  cursor: pointer;
+  font-weight: 700;
+  background: var(--white);
+}
+.toolbar-orders button:hover { border-color: var(--red); color: var(--red); }
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.orders-table th,
+.orders-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+  font-size: 14px;
+}
+.orders-table th {
+  color: var(--sub);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+.order-row {
+  cursor: pointer;
+}
+.order-row:hover { background: #faf8f4; }
+.order-row.selected { background: #fff8e8; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge.recebido { background: #e3f0ff; color: #1a6bb5; }
+.badge.em_preparo { background: #fff3e0; color: #e8891d; }
+.badge.pronto { background: #ebf7ef; color: #1a7a3c; }
+.badge.entregue { background: #ebf7ef; color: #1a7a3c; }
+.badge.finalizado { background: #f2efe8; color: #5a5a5a; }
+.badge.cancelado { background: #fff0f2; color: var(--red); }
+.badge.neutral { background: #f2efe8; color: var(--sub); }
+.order-detail {
+  display: grid;
+  gap: 14px;
+}
+.detail-hero {
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff, #faf8f4);
+  border: 1px solid var(--line);
+  padding: 16px;
+}
+.detail-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+}
+.detail-title h4 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 22px;
+}
+.detail-meta {
+  display: grid;
+  gap: 4px;
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.detail-actions button {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.detail-actions button:hover { border-color: var(--red); color: var(--red); }
+.detail-actions button.primary {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.detail-actions button.primary:hover { background: var(--red-dark); color: #fff; }
+.order-items {
+  display: grid;
+  gap: 10px;
+}
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.order-item:last-child { border-bottom: 0; }
+.order-item strong { display: block; }
+.timeline-compact {
+  display: grid;
+  gap: 8px;
+}
+.timeline-step {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.timeline-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--line);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.timeline-step.done .timeline-dot { background: var(--green); }
+.timeline-step.current .timeline-dot { background: var(--red); }
+.timeline-label { font-weight: 700; font-size: 13px; }
+.timeline-time { color: var(--sub); font-size: 12px; margin-top: 2px; }
+.history-list {
+  display: grid;
+  gap: 10px;
+}
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #faf8f4;
+}
+.empty-state {
+  text-align: center;
+  color: var(--sub);
+  padding: 28px 12px;
+}
+.muted { color: var(--sub); font-size: 13px; }
+@media (max-width: 1100px) {
+  .orders-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toolbar-orders { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="admin-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-icon">🍔</span>
+      <div>
+        <div class="sidebar-brand-text">Auto Atendimento</div>
+        <div class="sidebar-brand-sub">Painel Local</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Painel</div>
+      <a class="nav-item" href="./index.html"><span class="nav-icon">⚙️</span><span class="nav-text">Configurações</span></a>
+      <a class="nav-item" href="./catalogo.html"><span class="nav-icon">🍔</span><span class="nav-text">Catálogo</span></a>
+      <a class="nav-item active" href="./pedidos.html"><span class="nav-icon">📦</span><span class="nav-text">Pedidos</span></a>
+      <a class="nav-item" href="./qrcodes.html"><span class="nav-icon">🔗</span><span class="nav-text">QR Codes</span></a>
+      <a class="nav-item" href="../"><span class="nav-icon">🛒</span><span class="nav-text">Cardápio</span></a>
+      <a class="nav-item" href="../rastrear/"><span class="nav-icon">🔎</span><span class="nav-text">Rastreio</span></a>
+      <a class="nav-item" href="../cozinha/"><span class="nav-icon">👨‍🍳</span><span class="nav-text">Cozinha</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Admin local</div>
+        <div class="sidebar-user-role">Pedidos offline</div>
+      </div>
+      <a href="#" class="btn-logout-sidebar" title="Sair" onclick="return false;">🚪</a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="btn-toggle-sidebar" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+      <h1 class="topbar-title">Pedidos</h1>
+      <div class="topbar-user">
+        <span>Auto Atendimento</span>
+        <span class="topbar-user-role">Local</span>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="orders-shell">
+        <section class="orders-hero">
+          <h2>Controle de pedidos</h2>
+          <p>Veja, filtre, altere status, cancele pedidos e acompanhe o histórico do navegador em tempo real.</p>
+        </section>
+
+        <div class="stats-grid">
+          <div class="stat"><div class="stat-label">Pedidos do dia</div><div class="stat-value" id="statToday">0</div></div>
+          <div class="stat"><div class="stat-label">Em preparo</div><div class="stat-value" id="statPrep">0</div></div>
+          <div class="stat"><div class="stat-label">Entregues</div><div class="stat-value" id="statDelivered">0</div></div>
+          <div class="stat"><div class="stat-label">Cancelados</div><div class="stat-value" id="statCanceled">0</div></div>
+        </div>
+
+        <div class="orders-grid">
+          <section class="orders-card">
+            <h3>Lista de pedidos</h3>
+            <div class="toolbar-orders">
+              <input type="search" id="orderSearch" placeholder="Buscar por nome, mesa, status ou nº do pedido">
+              <select id="orderStatusFilter">
+                <option value="all">Todos os status</option>
+                <option value="recebido">Recebido</option>
+                <option value="em_preparo">Em preparo</option>
+                <option value="pronto">Pronto</option>
+                <option value="entregue">Entregue</option>
+                <option value="finalizado">Finalizado</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+              <input type="date" id="orderDateFilter">
+              <button type="button" id="btnClearFilters">Limpar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Data</th>
+                    <th>Cliente</th>
+                    <th>Mesa</th>
+                    <th>Itens</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <aside class="orders-card order-detail">
+            <h3>Detalhe e histórico</h3>
+            <div id="orderDetailEmpty" class="empty-state">
+              Selecione um pedido na lista para ver a timeline, os itens e as ações.
+            </div>
+            <div id="orderDetail" class="hidden">
+              <div class="detail-hero">
+                <div class="detail-title">
+                  <div>
+                    <h4 id="detailTitle">#0</h4>
+                    <div class="muted" id="detailCustomer"></div>
+                  </div>
+                  <span class="badge neutral" id="detailStatus">—</span>
+                </div>
+                <div class="detail-meta">
+                  <div id="detailMetaDate"></div>
+                  <div id="detailMetaPayment"></div>
+                  <div id="detailMetaDelivery"></div>
+                </div>
+                <div class="detail-actions" id="detailActions"></div>
+              </div>
+
+              <div class="catalog-card" style="padding:16px;">
+                <h3 style="margin-bottom:10px;">Itens</h3>
+                <div class="order-items" id="detailItems"></div>
+                <div style="display:flex;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:8px;">
+                  <strong>Total</strong>
+                  <strong id="detailTotal">R$ 0,00</strong>
+                </div>
+              </div>
+
+              <div class="catalog-card" style="padding:16px;">
+                <h3 style="margin-bottom:10px;">Timeline</h3>
+                <div class="timeline-compact" id="detailTimeline"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <section class="orders-card">
+          <h3>Histórico</h3>
+          <div class="muted" style="margin-bottom:12px;">Pedidos finalizados e cancelados, organizados por data de criação.</div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module" src="js/pedidos-local.js?v=20260813a"></script>
+</body>
+</html>
