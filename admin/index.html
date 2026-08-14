@@ -96,6 +96,7 @@
   font-weight: 700;
 }
 .users-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; }
+.users-card { grid-column: 1 / -1; }
 .users-list { display: grid; gap: 10px; }
 .user-row {
   border: 1px solid var(--line);
@@ -293,40 +294,39 @@
               <div class="preview-muted" id="previewFooter"></div>
             </div>
           </section>
-        </div>
-
-        <section class="settings-card">
-          <h3>Usuários de acesso</h3>
-          <div class="users-grid">
-            <form class="settings-form" id="usersForm">
-              <div class="field">
-                <label>Nome</label>
-                <input type="text" id="user_nome" placeholder="Ex: Maria" autocomplete="off">
+          <section class="settings-card users-card">
+            <h3>Usuários de acesso</h3>
+            <div class="users-grid">
+              <form class="settings-form" id="usersForm">
+                <div class="field">
+                  <label>Nome</label>
+                  <input type="text" id="user_nome" placeholder="Ex: Maria" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label>Usuário</label>
+                  <input type="text" id="user_username" placeholder="Ex: maria" required autocomplete="off">
+                </div>
+                <div class="field">
+                  <label>Senha</label>
+                  <input type="password" id="user_password" required autocomplete="new-password">
+                </div>
+                <div class="field">
+                  <label>Confirmar senha</label>
+                  <input type="password" id="user_password_confirm" required autocomplete="new-password">
+                </div>
+                <div class="actions">
+                  <button type="submit" class="btn-primary">Cadastrar usuário</button>
+                </div>
+                <div class="notice" id="userNotice"></div>
+                <div class="warning" id="userWarning"></div>
+              </form>
+              <div>
+                <div class="helper" style="margin-bottom:12px;">Os usuários abaixo podem entrar no painel com a senha cadastrada. Você pode remover qualquer um deles, desde que reste ao menos um.</div>
+                <div class="users-list" id="usersList"></div>
               </div>
-              <div class="field">
-                <label>Usuário</label>
-                <input type="text" id="user_username" placeholder="Ex: maria" required autocomplete="off">
-              </div>
-              <div class="field">
-                <label>Senha</label>
-                <input type="password" id="user_password" required autocomplete="new-password">
-              </div>
-              <div class="field">
-                <label>Confirmar senha</label>
-                <input type="password" id="user_password_confirm" required autocomplete="new-password">
-              </div>
-              <div class="actions">
-                <button type="submit" class="btn-primary">Cadastrar usuário</button>
-              </div>
-              <div class="notice" id="userNotice"></div>
-              <div class="warning" id="userWarning"></div>
-            </form>
-            <div>
-              <div class="helper" style="margin-bottom:12px;">Os usuários abaixo podem entrar no painel com a senha cadastrada. Você pode remover qualquer um deles, desde que reste ao menos um.</div>
-              <div class="users-list" id="usersList"></div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </main>
   </div>
